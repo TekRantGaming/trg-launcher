@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <imgui.h>
@@ -98,6 +99,10 @@ struct GameInfo {
   // More arguments for the game in its shader mode; "{dir}" becomes the game's folder (GameDir), for example a
   // throwaway save folder for a game that plays itself to build its shaders.
   std::vector<std::string> shader_args = {};
+  // The game's languages, for a Language section in its settings: each value of the runtime's user_language
+  // setting (the Xbox 360 system language: 1 English, 2 Japanese, 3 German, 4 French, 5 Spanish, 6 Italian...)
+  // with the name the player sees. The first is the default. Empty: no Language section.
+  std::vector<std::pair<std::string, std::string>> languages = {};
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.

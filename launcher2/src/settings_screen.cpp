@@ -542,6 +542,14 @@ std::vector<Section> GameSections(App& app, int g) {
     r.Toggle("Mute", "Turns all game sound off.", "audio_mute", false);
   }});
 
+  if (!Games()[g].languages.empty()) s.push_back({"Language", [g](Rows& r) {
+    const auto& langs = Games()[g].languages;
+    std::vector<Option> options;
+    for (const auto& [value, name] : langs) options.push_back({value, name});
+    r.Choice("Language", "The language the game is shown in, as on an Xbox 360 set to it. Used from the next "
+             "start.", "user_language", langs.front().first, options);
+  }});
+
   s.push_back({"Achievements", [&app, g](Rows& r) {
     if (app.state(g) != GameState::kInstalled) {
       r.Paragraph("Install the game to see its achievements.");
