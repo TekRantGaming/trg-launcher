@@ -72,7 +72,7 @@ collection's game that lists them gets the setup screen from its Install button.
 | `GameInfo::dlc` | the DLC packs the port can use (below) |
 | `GameInfo::prepares_shaders` | the game can build its shader cache before it is played: the shader screen |
 | `ProjectConfig::news_url` | Home's What's new card; empty opens the repo's releases page |
-| `GameInfo::extra_sections` | the game's own settings sections after Audio: on and off rows bound to `<setting_prefix><key>` (Earthworm Jim HD's Cheats) |
+| `GameInfo::extra_sections` | the game's own settings sections after Audio: choice rows (`ExtraChoice`) and on and off rows (`ExtraToggle`) bound to `<setting_prefix><key>`, or to `key` itself with `raw` (a runtime setting such as `user_language`). A section named like one of the launcher's own (`Display`, `Graphics`) adds its rows to the end of that one (Earthworm Jim HD's Language, Cheats, Frame counter and Multisampling) |
 | `ProjectConfig::layout` | set by `trg::launcher3::Run`; 2.0 projects keep `kCollection` |
 
 ### Title updates

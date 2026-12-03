@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -544,15 +545,31 @@ std::vector<Section> GameSections(App& app, int g) {
     r.Toggle("Mute", "Turns all game sound off.", "audio_mute", false);
   }});
 
-  // The game's own sections (GameInfo::extra_sections), as the project lists them.
+  // The game's own sections (GameInfo::extra_sections), as the project lists them: a new section, or more rows at the
+  // end of one of the launcher's own with the same name.
   for (const ExtraSection& extra : Games()[g].extra_sections) {
     if (!extra.name) continue;
     const ExtraSection* sec = &extra;
-    s.push_back({extra.name, [sec](Rows& r) {
+    auto rows = [sec](Rows& r) {
       if (sec->intro) r.Paragraph(sec->intro);
+      for (const ExtraChoice& c : sec->choices) {
+        if (!c.label || !c.key) continue;
+        std::vector<Option> options;
+        for (const ExtraOption& o : c.options) options.push_back({o.value, o.label});
+        r.Choice(c.label, c.help ? c.help : "", c.raw ? c.key : K(c.key), c.def ? c.def : "", options);
+      }
       for (const ExtraToggle& t : sec->toggles)
-        if (t.label && t.key) r.Toggle(t.label, t.help ? t.help : "", K(t.key), t.def);
-    }});
+        if (t.label && t.key) r.Toggle(t.label, t.help ? t.help : "", t.raw ? t.key : K(t.key), t.def);
+    };
+    auto same = std::find_if(s.begin(), s.end(), [sec](const Section& o) { return std::strcmp(o.name, sec->name) == 0; });
+    if (same == s.end()) {
+      s.push_back({extra.name, rows});
+    } else {
+      same->draw = [own = same->draw, rows](Rows& r) {
+        own(r);
+        rows(r);
+      };
+    }
   }
 
   s.push_back({"Achievements", [&app, g](Rows& r) {

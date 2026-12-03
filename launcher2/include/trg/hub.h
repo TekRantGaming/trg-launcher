@@ -54,19 +54,35 @@ struct DlcInfo {
   const char* description = nullptr;  // one line on the setup page
 };
 
-// A section of a game's own settings, after the launcher's own ones (Earthworm Jim HD's Cheats): on and off rows,
-// each a game side setting <setting_prefix><key> that the game reads (true / false). Only the game knows what they
-// do, so the launcher shows them as given.
+// A section of a game's own settings, after the launcher's own ones (Earthworm Jim HD's Cheats): choice rows, then on
+// and off rows, each a game side setting <setting_prefix><key> that the game reads (true / false for a toggle, the
+// option's value for a choice). `raw` uses `key` as it is, for a runtime setting with no prefix ("user_language").
+// Only the game knows what they do, so the launcher shows them as given. A section named like one of the launcher's
+// own ("Display", "Graphics") adds its rows to the end of that one instead.
 struct ExtraToggle {
   const char* label;           // "Infinite health"
   const char* help = nullptr;  // one line under it; nullptr: none
   const char* key = nullptr;   // the setting's name after the prefix: "cheat_health"
   bool def = false;
+  bool raw = false;            // `key` is the whole name
+};
+struct ExtraOption {
+  const char* value;  // "1": what is written
+  const char* label;  // "English": what is shown
+};
+struct ExtraChoice {
+  const char* label;           // "Language"
+  const char* help = nullptr;  // one line under it; nullptr: none
+  const char* key = nullptr;   // the setting's name after the prefix (or whole, with `raw`)
+  const char* def = nullptr;   // the value when the setting is unset
+  std::vector<ExtraOption> options = {};
+  bool raw = false;
 };
 struct ExtraSection {
   const char* name;             // "Cheats"
   const char* intro = nullptr;  // a paragraph above the rows; nullptr: none
   std::vector<ExtraToggle> toggles = {};
+  std::vector<ExtraChoice> choices = {};  // drawn before the toggles
 };
 
 struct GameInfo {
