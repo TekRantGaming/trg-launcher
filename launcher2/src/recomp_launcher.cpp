@@ -19,6 +19,7 @@
 
 #include "recomp_launcher.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -185,7 +186,8 @@ int PrepareFolder(TextFileSettings& launcher, FolderFiles f, double from, double
     launcher.Save();
   }
   if (!BaseInstalled(game))
-    return WrongInput(f.game_input.c_str(), std::string("Choose your ") + game.title + " package.");
+    return WrongInput(f.game_input.c_str(), std::string("Choose your ") + game.title +
+                                                (game.source == InstallSource::kDisc ? " disc image." : " package."));
 
   // 2. The title update.
   if (HasTitleUpdateStep(game)) {
@@ -239,7 +241,7 @@ int PrepareFolder(TextFileSettings& launcher, FolderFiles f, double from, double
 int RunPrepare(int argc, char** argv) {
   // One entry per program folder, in the order of the games. --game=, --update= and --dlc...= are the first
   // folder's; a collection with several folders names each with --game.<folder>=, --update.<folder>= and
-  // --dlc.<folder>= (recomplauncher.json passes one disc input per program).
+  // --dlc<n>.<folder>= (recomplauncher.json passes one disc input per program).
   std::vector<FolderFiles> folders;
   for (const GameInfo& g : Games()) {
     bool seen = false;
@@ -277,14 +279,16 @@ int RunPrepare(int argc, char** argv) {
   // A folder with no file given and nothing installed yet is left for later (its games stay unset up); with one
   // folder it is an error, as before.
   std::vector<FolderFiles*> todo;
-  for (FolderFiles& f : folders) {
-    f.game_input = folders.size() == 1 ? "game" : "game." + FolderOf(*f.game);
-    f.update_input = folders.size() == 1 ? "update" : "update." + FolderOf(*f.game);
+  // The input a wrong file is reported under, as recomplauncher.json names it: one game is "game"; a collection gives
+  // each program's copy as disc1, disc2... in the order of the games (the schema's games example), and "update".
+  for (size_t i = 0; i < folders.size(); ++i) {
+    FolderFiles& f = folders[i];
+    f.game_input = folders.size() == 1 ? "game" : "disc" + std::to_string(i + 1);
     const bool known = !f.game_file.empty() || BaseInstalled(*f.game) ||
                        !launcher.Get(("recomplauncher_setup_" + FolderOf(*f.game) + "_game").c_str()).empty();
     if (known || folders.size() == 1) todo.push_back(&f);
   }
-  if (todo.empty()) return WrongInput("game", "Choose a game's package.");
+  if (todo.empty()) return WrongInput(folders.size() == 1 ? "game" : "disc1", "Choose a game's copy.");
   std::string stamp;
   for (size_t i = 0; i < todo.size(); ++i) {
     const double from = double(i) / double(todo.size()), to = double(i + 1) / double(todo.size());
@@ -334,11 +338,20 @@ int RunPlay(int argc, char** argv) {
     if (Project().features.output_resolution) SetOutput(settings, game, 1920, 1080, true);
     settings.Save();
   }
-  // The player's own launch options come after --play.
+  // The player's own launch options come after --play. A frame rate among them (a recomplauncher.json setting) wins
+  // over the tile's own from the launcher's settings.
   bool after = false;
+  const std::string frame_rate = "--" + Project().setting_prefix + "frame_rate=";
   for (int i = 1; i < argc; ++i) {
-    if (after && Value(argv[i], "game-id").empty()) args.push_back(argv[i]);
-    if (std::string(argv[i]) == "--play") after = true;
+    const std::string a = argv[i];
+    if (after && Value(a, "game-id").empty()) {
+      if (a.rfind(frame_rate, 0) == 0)
+        args.erase(std::remove_if(args.begin(), args.end(),
+                                  [&](const std::string& x) { return x.rfind(frame_rate, 0) == 0; }),
+                   args.end());
+      args.push_back(a);
+    }
+    if (a == "--play") after = true;
   }
   const std::string exe = GameExePath(game), dir = GameDir(game);
   std::error_code ec;
