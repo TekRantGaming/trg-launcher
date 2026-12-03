@@ -13,6 +13,8 @@
 namespace trg::launcher3 {
 
 using hub::DlcInfo;
+using hub::ExtraSection;
+using hub::ExtraToggle;
 using hub::Features;
 using hub::GameInfo;
 using hub::InstallSource;

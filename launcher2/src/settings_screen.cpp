@@ -542,6 +542,17 @@ std::vector<Section> GameSections(App& app, int g) {
     r.Toggle("Mute", "Turns all game sound off.", "audio_mute", false);
   }});
 
+  // The game's own sections (GameInfo::extra_sections), as the project lists them.
+  for (const ExtraSection& extra : Games()[g].extra_sections) {
+    if (!extra.name) continue;
+    const ExtraSection* sec = &extra;
+    s.push_back({extra.name, [sec](Rows& r) {
+      if (sec->intro) r.Paragraph(sec->intro);
+      for (const ExtraToggle& t : sec->toggles)
+        if (t.label && t.key) r.Toggle(t.label, t.help ? t.help : "", K(t.key), t.def);
+    }});
+  }
+
   s.push_back({"Achievements", [&app, g](Rows& r) {
     if (app.state(g) != GameState::kInstalled) {
       r.Paragraph("Install the game to see its achievements.");

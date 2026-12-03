@@ -54,6 +54,21 @@ struct DlcInfo {
   const char* description = nullptr;  // one line on the setup page
 };
 
+// A section of a game's own settings, after the launcher's own ones (Earthworm Jim HD's Cheats): on and off rows,
+// each a game side setting <setting_prefix><key> that the game reads (true / false). Only the game knows what they
+// do, so the launcher shows them as given.
+struct ExtraToggle {
+  const char* label;           // "Infinite health"
+  const char* help = nullptr;  // one line under it; nullptr: none
+  const char* key = nullptr;   // the setting's name after the prefix: "cheat_health"
+  bool def = false;
+};
+struct ExtraSection {
+  const char* name;             // "Cheats"
+  const char* intro = nullptr;  // a paragraph above the rows; nullptr: none
+  std::vector<ExtraToggle> toggles = {};
+};
+
 struct GameInfo {
   const char* id;          // folder and settings name: "sneak_king" (games/<id>, <id>.toml, Documents/<id>)
   const char* title;       // "Sneak King"
@@ -98,6 +113,8 @@ struct GameInfo {
   // More arguments for the game in its shader mode; "{dir}" becomes the game's folder (GameDir), for example a
   // throwaway save folder for a game that plays itself to build its shaders.
   std::vector<std::string> shader_args = {};
+  // The game's own settings sections (ExtraSection), shown after Audio. Empty: none.
+  std::vector<ExtraSection> extra_sections = {};
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.
