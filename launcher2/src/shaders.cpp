@@ -192,12 +192,6 @@ bool ShaderJob::Start(const GameInfo& game, const std::vector<std::string>& extr
     args.push_back(a);
   }
   args.insert(args.end(), extra.begin(), extra.end());
-  // The game's window opens behind the launcher without taking the focus (SDL reads this when it shows it).
-#if defined(_WIN32)
-  _putenv_s("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
-#else
-  setenv("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0", 1);
-#endif
   game_ = -1;
   for (int i = 0; i < GameCount(); ++i)
     if (&Games()[size_t(i)] == &game || std::string(Games()[size_t(i)].id) == game.id) game_ = i;
@@ -212,8 +206,13 @@ bool ShaderJob::Start(const GameInfo& game, const std::vector<std::string>& extr
   STARTUPINFOW si{};
   si.cb = sizeof si;
   PROCESS_INFORMATION pi{};
-  if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr, wdir.c_str(), &si,
-                      &pi)) {
+  // The game's window never takes the focus from the launcher (SDL reads this when it shows a window). Only for
+  // this child: set around its start and removed again, or the game started by Play later would open unfocused.
+  _putenv_s("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
+  const BOOL started = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr,
+                                      wdir.c_str(), &si, &pi);
+  _putenv_s("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "");
+  if (!started) {
     if (error) *error = std::string(game.title) + " could not be started to prepare its shaders.";
     return false;
   }
@@ -237,7 +236,9 @@ bool ShaderJob::Start(const GameInfo& game, const std::vector<std::string>& extr
   posix_spawn_file_actions_init(&actions);
   posix_spawn_file_actions_addchdir_np(&actions, dir.c_str());
   pid_t pid = 0;
+  setenv("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0", 1);  // this child only (see the Windows branch)
   const int err = posix_spawn(&pid, exe.c_str(), &actions, nullptr, argv.data(), environ);
+  unsetenv("SDL_WINDOW_ACTIVATE_WHEN_SHOWN");
   posix_spawn_file_actions_destroy(&actions);
   if (err != 0) {
     if (error) *error = std::string(game.title) + " could not be started to prepare its shaders.";

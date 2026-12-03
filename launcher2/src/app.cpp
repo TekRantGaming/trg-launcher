@@ -339,7 +339,8 @@ void App::Play(int game) {
   dash::Choose("Coming back here",
                "To come back to the launcher while you play, hold Back and Start together on the controller for a "
                "second, or hold Esc on the keyboard.",
-               "Play", [this, game] { LaunchGame(game); }, "Play, and don't show this again", [this, game] {
+               "Play", [this, game] { LaunchGame(game); }, "Game settings", [this, game] { OpenGameSettings(game); },
+               "Play, and don't show this again", [this, game] {
                  launcher_settings_->SetBool("return_note_seen", true);
                  launcher_settings_->Save();
                  LaunchGame(game);

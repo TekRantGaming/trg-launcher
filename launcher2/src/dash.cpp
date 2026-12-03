@@ -5,6 +5,7 @@
 #include "sounds.h"
 
 #include <algorithm>
+#include <vector>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -21,10 +22,10 @@ bool g_pad = false, g_pad_known = false;
 
 struct Modal {
   enum class Kind { kNone, kConfirm, kKey } kind = Kind::kNone;
-  std::string title, text, yes, no = "Cancel";
-  std::function<void()> on_yes, on_no;
+  std::string title, text, yes, no = "Cancel", middle;  // middle: an optional third button between the two
+  std::function<void()> on_yes, on_no, on_middle;
   std::function<bool(ImGuiKey)> on_key;
-  int focus = 1;  // confirm: 0 yes, 1 cancel (the safe one first)
+  int focus = 1;  // the focused button, left to right (confirm: 0 yes, 1 cancel, the safe one first)
   int frames = 0;
   double since = 0.0;
 };
@@ -161,8 +162,15 @@ void DrawModal() {
   } ring_back{ring_count};
   const float pop = Ease(g_modal.since, 0.18);
   dl->AddRectFilled(f.o, f.end, Black(0.66f * pop));
-  const float w = 540 * f.s;
-  const float wrap = 540 - 64;
+  // The buttons, left to right: yes, the optional middle one, no. The box widens when they need it.
+  std::vector<std::string> labels = {g_modal.yes};
+  if (!g_modal.middle.empty()) labels.push_back(g_modal.middle);
+  labels.push_back(g_modal.no);
+  float buttons_w = 0;
+  for (const std::string& l : labels) buttons_w += PillWidth(l) + 14;
+  const float box_w = g_modal.kind == Modal::Kind::kConfirm ? std::max(540.0f, buttons_w - 14 + 64) : 540.0f;
+  const float w = box_w * f.s;
+  const float wrap = box_w - 64;
   const float th = TextSize(f.regular, 16, g_modal.text, wrap).y;
   const float h = 110 * f.s + th + (g_modal.kind == Modal::Kind::kConfirm ? 64 * f.s : 0);
   const ImVec2 a(f.o.x + (f.size.x - w) * 0.5f, f.o.y + (f.size.y - h) * 0.5f + (1.0f - pop) * 24 * f.s);
@@ -192,37 +200,47 @@ void DrawModal() {
     return;
   }
 
-  // Confirm: [yes] [Cancel] at the bottom right.
+  // Confirm: [yes] ([middle]) [Cancel] at the bottom right.
   const float y = b.y - 72 * f.s;
-  const float cw = PillWidth(g_modal.no), yw = PillWidth(g_modal.yes);
-  const ImVec2 cpos(b.x - 32 * f.s - cw * f.s, y), ypos(cpos.x - 14 * f.s - yw * f.s, y);
-  if (g_raw[int(Btn::kLeft)] || g_raw[int(Btn::kRight)]) g_modal.focus ^= 1;
-  const bool mouse = ImGui::GetIO().MouseDelta.x != 0 || ImGui::GetIO().MouseDelta.y != 0;
-  PillRect yes = Pill(ypos, g_modal.yes, g_modal.focus == 0, g_modal.focus == 0);
-  PillRect no = Pill(cpos, g_modal.no, g_modal.focus == 1, g_modal.focus == 1);
-  const auto in = [](const PillRect& r) { return ImGui::IsMouseHoveringRect(r.a, r.b); };
-  if (mouse && in(yes) && g_modal.focus != 0) {
-    g_modal.focus = 0;
-    trg::hub::sound::Play(trg::hub::sound::Sound::kMove);
-  }
-  if (mouse && in(no) && g_modal.focus != 1) {
-    g_modal.focus = 1;
-    trg::hub::sound::Play(trg::hub::sound::Sound::kMove);
-  }
-  bool do_yes = false, do_no = false, close = false;
-  if (g_modal.frames > 1) {
-    if (g_raw[int(Btn::kA)]) (g_modal.focus == 0 ? do_yes : do_no) = true;
-    if (g_raw[int(Btn::kB)]) close = true;
-    if (ImGui::IsMouseClicked(0)) {
-      if (in(yes) || in(no)) trg::hub::sound::Play(trg::hub::sound::Sound::kSelect);
-      if (in(yes)) do_yes = true;
-      else if (in(no)) do_no = true;
-      else if (!ImGui::IsMouseHoveringRect(a, b)) close = true;
+  const int count = int(labels.size());
+  std::vector<PillRect> pills(static_cast<size_t>(count));
+  {
+    float x = b.x - 32 * f.s;
+    for (int i = count - 1; i >= 0; --i) {
+      x -= PillWidth(labels[size_t(i)]) * f.s;
+      pills[size_t(i)] = Pill(ImVec2(x, y), labels[size_t(i)], g_modal.focus == i, g_modal.focus == i);
+      x -= 14 * f.s;
     }
   }
+  if (g_raw[int(Btn::kLeft)]) g_modal.focus = count == 2 ? g_modal.focus ^ 1 : std::max(0, g_modal.focus - 1);
+  if (g_raw[int(Btn::kRight)]) g_modal.focus = count == 2 ? g_modal.focus ^ 1 : std::min(count - 1, g_modal.focus + 1);
+  const bool mouse = ImGui::GetIO().MouseDelta.x != 0 || ImGui::GetIO().MouseDelta.y != 0;
+  const auto in = [](const PillRect& r) { return ImGui::IsMouseHoveringRect(r.a, r.b); };
+  int hovered = -1;
+  for (int i = 0; i < count; ++i)
+    if (in(pills[size_t(i)])) hovered = i;
+  if (mouse && hovered >= 0 && g_modal.focus != hovered) {
+    g_modal.focus = hovered;
+    trg::hub::sound::Play(trg::hub::sound::Sound::kMove);
+  }
+  int pressed = -1;
+  bool close = false;
+  if (g_modal.frames > 1) {
+    if (g_raw[int(Btn::kA)]) pressed = g_modal.focus;
+    if (g_raw[int(Btn::kB)]) close = true;
+    if (ImGui::IsMouseClicked(0)) {
+      if (hovered >= 0) {
+        trg::hub::sound::Play(trg::hub::sound::Sound::kSelect);
+        pressed = hovered;
+      } else if (!ImGui::IsMouseHoveringRect(a, b)) {
+        close = true;
+      }
+    }
+  }
+  const bool do_yes = pressed == 0, do_no = pressed == count - 1, do_middle = pressed > 0 && pressed < count - 1;
   g_f.dl = saved;
-  if (do_yes || do_no) {
-    auto fn = do_yes ? g_modal.on_yes : g_modal.on_no;
+  if (do_yes || do_no || do_middle) {
+    auto fn = do_yes ? g_modal.on_yes : do_middle ? g_modal.on_middle : g_modal.on_no;
     g_modal = Modal();
     if (fn) fn();
   } else if (close) {
@@ -661,6 +679,15 @@ void Choose(std::string title, std::string text, std::string first_label, std::f
   g_modal.no = std::move(second_label);
   g_modal.on_no = std::move(on_second);
   g_modal.focus = 0;
+}
+
+void Choose(std::string title, std::string text, std::string first_label, std::function<void()> on_first,
+            std::string middle_label, std::function<void()> on_middle, std::string last_label,
+            std::function<void()> on_last) {
+  Choose(std::move(title), std::move(text), std::move(first_label), std::move(on_first), std::move(last_label),
+         std::move(on_last));
+  g_modal.middle = std::move(middle_label);
+  g_modal.on_middle = std::move(on_middle);
 }
 
 void CaptureKey(std::string what, std::function<bool(ImGuiKey)> on_key) {

@@ -113,6 +113,10 @@ void CaptureKey(std::string what, std::function<bool(ImGuiKey)> on_key);
 // Two choices, both doing something (B or a click outside closes it doing neither); the first has the focus.
 void Choose(std::string title, std::string text, std::string first_label, std::function<void()> on_first,
             std::string second_label, std::function<void()> on_second);
+// Three choices, left to right; the first has the focus.
+void Choose(std::string title, std::string text, std::string first_label, std::function<void()> on_first,
+            std::string middle_label, std::function<void()> on_middle, std::string last_label,
+            std::function<void()> on_last);
 bool ModalOpen();
 
 // An achievement notification like the games' own (achievement_toast.cpp in each game): the green orb
