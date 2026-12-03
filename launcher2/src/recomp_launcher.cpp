@@ -179,8 +179,9 @@ int PrepareFolder(TextFileSettings& launcher, FolderFiles f, double from, double
   GameJobs jobs;
   // 1. The game, from the player's package (kept as it is when the same copy is already in).
   if (!f.game_file.empty() && (!BaseInstalled(game) || launcher.Get(stamp_key + "_game") != f.game_file)) {
-    Progress(at(0.02), "Copying the game's files from your package");
-    StartPackageInstall(game, f.game_file, jobs);
+    const bool disc = game.source == InstallSource::kDisc;
+    Progress(at(0.02), disc ? "Copying the game's files from your disc image" : "Copying the game's files from your package");
+    StartInstall(game, f.game_file, jobs);  // a disc image or a package, as the game's InstallSource says
     if (std::string err = RunJob(jobs, at(0.02), at(0.35)); !err.empty()) return WrongInput(f.game_input.c_str(), err);
     launcher.Set(stamp_key + "_game", f.game_file);
     launcher.Save();
