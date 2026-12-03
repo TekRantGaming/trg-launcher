@@ -134,6 +134,8 @@ struct GameInfo {
   // What the game does when its settings file has no "fullscreen" line (its own default), so the Display section
   // shows what the game will really do. A port that opens windowed by default sets false.
   bool fullscreen_default = true;
+  // The frame rate the game ran at on the Xbox 360, named in Display's Frame rate help (Earthworm Jim HD: 60).
+  int console_frame_rate = 30;
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.

@@ -431,8 +431,9 @@ std::vector<Section> GameSections(App& app, int g) {
     }
     // <prefix>frame_rate: each game paces itself to this (game_side frame pacing; 0 is no limit); 60 by default.
     if (Project().features.frame_rate)
-      r.Choice("Frame rate", "30 is how the game ran on the Xbox 360. Higher is smoother and the game still runs at "
-               "the right speed. No limit runs as fast as your PC allows.", K("frame_rate"), "60",
+      r.Choice("Frame rate", std::to_string(Games()[g].console_frame_rate) + " is how the game ran on the Xbox 360. "
+               "Higher is smoother and the game still runs at the right speed. No limit runs as fast as your PC allows.",
+               K("frame_rate"), "60",
                {{"30", "30"}, {"60", "60"}, {"120", "120"}, {"144", "144"}, {"165", "165"}, {"240", "240"},
                 {"0", "No limit"}});
     r.Toggle("Keep the original shape", "Keeps the picture 16:9 with black bars instead of stretching it to fill "
