@@ -133,6 +133,10 @@ size of its window when windowed. The launcher writes it as `window_width`/`wind
 text and in `game_side/shared/render_quality.cpp`. Set `features.output_resolution = false` for the two separate rows.
 From Angry Birds: The Re-Hatched Collection.
 
+Graphics' **Upscaler** row writes `present_effect` (AMD FSR 1, NVIDIA NIS). ReXGlue SDK v0.12 has no upscalers (it
+draws with bilinear only), so a game on v0.12 sets `features.upscaler = false`: the row goes, and Render resolution
+shows on its own. From Earthworm Jim HD Recompiled.
+
 ### The copy's facts
 
 The install page and the About section show the copy the port was made with: version, file name, size, SHA1, MD5,

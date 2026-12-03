@@ -147,6 +147,9 @@ struct Features {
   // video mode for GameInfo::native_heights, the draw scale for the rest) and the window's size. The upscaler modes
   // scale from it too (game_side/shared/render_quality.cpp). Off: the two separate rows.
   bool output_resolution = true;
+  // The Upscaler row (present_effect: AMD FSR 1, NVIDIA NIS). Off for a game on a runtime without them (ReXGlue SDK
+  // v0.12 draws with bilinear only): the row goes, and Render resolution shows on its own.
+  bool upscaler = true;
 };
 
 // How Home is laid out.

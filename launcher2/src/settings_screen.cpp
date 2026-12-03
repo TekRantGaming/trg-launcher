@@ -442,8 +442,9 @@ std::vector<Section> GameSections(App& app, int g) {
     // Upscaler and its mode as in King Kong Recompiled 1.9.x: the mode picks
     // the render scale from the screen when the game starts (game_side/render_quality.cpp); with the upscaler
     // off the render resolution is chosen directly. Without that hook only the upscaler and the resolution show.
-    const bool modes = Project().features.render_quality;
-    if (r.Choice("Upscaler", std::string("Scales the picture up to your screen. AMD FSR 1 works on any graphics card, "
+    const bool upscaler = Project().features.upscaler;
+    const bool modes = upscaler && Project().features.render_quality;
+    if (upscaler && r.Choice("Upscaler", std::string("Scales the picture up to your screen. AMD FSR 1 works on any graphics card, "
                  "NVIDIA NIS suits NVIDIA cards. Off draws at the ") +
                  (Project().features.output_resolution ? "resolution chosen under Display."
                                                        : "render resolution you choose."),
