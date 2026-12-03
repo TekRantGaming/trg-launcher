@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <imgui.h>
@@ -136,6 +137,10 @@ struct GameInfo {
   bool fullscreen_default = true;
   // The frame rate the game ran at on the Xbox 360, named in Display's Frame rate help (Earthworm Jim HD: 60).
   int console_frame_rate = 30;
+  // The game's languages, for a Language section in its settings: each value of the runtime's user_language
+  // setting (the Xbox 360 system language: 1 English, 2 Japanese, 3 German, 4 French, 5 Spanish, 6 Italian...)
+  // with the name the player sees. The first is the default. Empty: no Language section.
+  std::vector<std::pair<std::string, std::string>> languages = {};
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.
