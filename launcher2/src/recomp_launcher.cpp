@@ -121,7 +121,23 @@ int RunPrepare(int argc, char** argv) {
   }
   TextFileSettings launcher(LauncherDir() + "/" + Project().id + ".txt");
   const std::string stamp_key = std::string("recomplauncher_setup_") + game.id;
+  // keeps_copy: a run after an update comes without the player's copy (the game is already in), so it counts as
+  // the copy that was given last time.
+  if (game_file.empty()) game_file = launcher.Get(stamp_key + "_game");
   const std::string stamp = SetupStamp(game_file, update_file, dlc_files);
+  // The file recomplauncher.json's prepare.done names: there only while the game is set up.
+  const fs::path done_file = fs::u8path(LauncherDir() + "/" + Project().id + ".prepared");
+  auto write_done = [&] {
+    std::FILE* f = nullptr;
+#if defined(_WIN32)
+    _wfopen_s(&f, done_file.wstring().c_str(), L"wb");
+#else
+    f = std::fopen(done_file.c_str(), "wb");
+#endif
+    if (!f) return;
+    std::fprintf(f, "%s\n", stamp.c_str());
+    std::fclose(f);
+  };
 
   // A setup cut off last time (RecompLauncher ends the whole process tree) is finished or undone first.
   if (const std::string recovered = RecoverAddons(game); !recovered.empty()) std::printf("%s\n", recovered.c_str());
@@ -129,11 +145,14 @@ int RunPrepare(int argc, char** argv) {
   const bool ready = DetectState(game) == GameState::kInstalled &&
                      (!game.prepares_shaders || ShadersReady(launcher, game));
   if (ready && launcher.Get(stamp_key) == stamp) {
+    write_done();
     Progress(1, "Already built");
     return 0;
   }
   launcher.Set(stamp_key, "");  // written again only when everything below finished
   launcher.Save();
+  std::error_code ec;
+  fs::remove(done_file, ec);
 
   GameJobs jobs;
   // 1. The game, from the player's package (kept as it is when the same copy is already in).
@@ -213,6 +232,7 @@ int RunPrepare(int argc, char** argv) {
 
   launcher.Set(stamp_key, stamp);
   launcher.Save();
+  write_done();
   Progress(1, "Ready to play");
   return 0;
 }
