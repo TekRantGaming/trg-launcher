@@ -7,6 +7,8 @@
 #include "sounds.h"
 
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -89,11 +91,17 @@ void App::Start() {
   std::vector<int> ids;
   for (const GameInfo& g : Games()) ids.push_back(g.steamgriddb_id);
   art_ = std::make_unique<ArtCache>(ids, upload_);
-  if (Project().logo_png && Project().logo_png_size) {
+  {
+    std::string png;
+    if (Project().logo_png && Project().logo_png_size) {
+      png.assign(reinterpret_cast<const char*>(Project().logo_png), Project().logo_png_size);
+    } else if (!Project().logo_file.empty()) {
+      std::ifstream in(fs::u8path(ProgramDir() + "/" + Project().logo_file), std::ios::binary);
+      png.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
     int w = 0, h = 0;
     std::vector<unsigned char> rgba;
-    const std::string png(reinterpret_cast<const char*>(Project().logo_png), Project().logo_png_size);
-    if (DecodeImage(png, w, h, rgba)) logo_ = upload_(w, h, rgba.data());
+    if (!png.empty() && DecodeImage(png, w, h, rgba)) logo_ = upload_(w, h, rgba.data());
   }
   {  // the brand marks, white with their alpha, tinted when drawn
     auto mark = [this](const unsigned char* mask, int size) {

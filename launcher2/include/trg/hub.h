@@ -207,6 +207,9 @@ struct ProjectConfig {
   // The project's logo (PNG bytes), drawn at the top of Home. Make the header with tools/png_to_header.py.
   const unsigned char* logo_png = nullptr;
   size_t logo_png_size = 0;
+  // Or the logo as a PNG file shipped beside the launcher ("art/logo.png", relative to its folder), used when there
+  // is no logo_png: a large picture packed into the exe raises its antivirus scores.
+  std::string logo_file;
 
   std::vector<GameInfo> games;
 
