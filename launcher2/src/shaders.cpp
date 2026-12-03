@@ -112,8 +112,7 @@ bool ShaderJob::Start(const GameInfo& game, const std::vector<std::string>& extr
   std::error_code ec;
   fs::remove(fs::u8path(file_), ec);
   const std::string prefix = Project().setting_prefix;
-  std::vector<std::string> args = {"--game_data_root=" + GameDataDir(game)};
-  if (!Project().from_launcher_flag.empty()) args.push_back(Project().from_launcher_flag);
+  std::vector<std::string> args = GameStartArgs(game);
   args.push_back("--" + prefix + "prepare_shaders=true");
   args.push_back("--" + prefix + "shader_progress=" + file_);
   args.insert(args.end(), extra.begin(), extra.end());

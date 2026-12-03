@@ -26,6 +26,8 @@ std::string FetchArt(int steamgriddb_id, ArtKind kind, std::string& bytes, std::
     const std::string p = path;
     const size_t dot = p.rfind('.');
     ext = dot == std::string::npos ? ".img" : p.substr(dot);
+    // A full address (a game with no SteamGridDB art: the project's own pictures) is used as it is.
+    if (p.rfind("https://", 0) == 0) return trg::HttpGet(p, bytes);
     return trg::HttpGet("https://cdn2.steamgriddb.com/" + p, bytes);
   }
   return "no art for this game";

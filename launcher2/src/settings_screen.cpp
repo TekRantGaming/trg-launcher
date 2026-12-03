@@ -274,6 +274,10 @@ void LauncherUpdateRows(App& app, Rows& r) {
   const trg::UpdaterConfig& cfg = app.self_updater();
   // The launcher's own updates (the TRG updater's state, kept by App::PollSelfUpdate).
   r.Info("Launcher version", Project().version);
+  if (UnderRecompLauncher()) {
+    r.Paragraph("RecompLauncher keeps this up to date.");
+    return;
+  }
   if (up.task.running()) {
     r.Progress(up.task.label(), up.task.fraction());
   } else if (up.restart_ready) {
@@ -635,7 +639,8 @@ std::vector<Section> GameSections(App& app, int g) {
     GameJobs& jobs = app.game_ui(g).jobs;
     const std::string v = InstalledVersion(game);
     r.Info("Version", v.empty() ? "Not downloaded" : v);
-    if (jobs.task.running()) r.Progress(jobs.task.label(), jobs.task.fraction());
+    if (UnderRecompLauncher()) r.Paragraph("RecompLauncher keeps this up to date.");
+    else if (jobs.task.running()) r.Progress(jobs.task.label(), jobs.task.fraction());
     else if (r.Button("Check for updates", "Looks for a new version now and installs it."))
       StartDownload(game, jobs);
     if (!jobs.message.empty() && !jobs.task.running()) r.Paragraph(jobs.message);

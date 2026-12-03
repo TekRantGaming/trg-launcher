@@ -163,8 +163,26 @@ struct ProjectConfig {
   std::string steam_art_base;  // Add to Steam artwork folder URL, ending in "/": cover.png, wide.png, hero.png,
                                // logo.png and icon.png (raw.githubusercontent.com/<repo>/main/docs/steam/)
   std::vector<OtherProject> other_projects = TrgProjects();
+  // How many of other_projects keep their place at the front. The rest are shown in a new random order each time
+  // the launcher starts. -1 keeps the whole list in the order given.
+  int other_projects_pinned = -1;
   std::string news_url;  // Home's What's new card (3.0): "" = the repo's releases page
+
+  // Portable: everything the launcher and its games write stays in one folder, never AppData, Documents or
+  // ~/.local/share. On Windows that is the launcher's folder; on Linux a <linux_data_folder> folder beside the
+  // AppImage (or beside the unpacked AppDir). Each game keeps its settings, saves, logs and caches in games/<id>,
+  // which it is given as --app.root (ReXGlue v0.12 and newer). Off: the 2.0 places (Documents, XDG_DATA_HOME).
+  bool portable = false;
+  // RecompLauncher (recomplauncher.com, docs/ADD-SUPPORT.md): when it starts the launcher (RECOMPLAUNCHER=1), the
+  // data goes in RECOMPLAUNCHER_DATA, nothing updates itself (RecompLauncher installs every release), and two
+  // windowless modes serve its recomplauncher.json: --play starts the game at once and returns its exit code;
+  // --prepare installs the player's files (--game=, --update=, --dlc=, ...) and prepares the shaders, printing
+  // "progress <0..1> <text>" lines (main.cpp, recomp_launcher.cpp).
+  bool recomplauncher = false;
 };
+
+// True when RecompLauncher started this launcher and the project supports it (ProjectConfig::recomplauncher).
+bool UnderRecompLauncher();
 
 // Runs the launcher until the player quits. Call once from main.
 int Run(const ProjectConfig& config, int argc, char** argv);

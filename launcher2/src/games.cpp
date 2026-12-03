@@ -49,24 +49,51 @@ std::string ProgramDir() {
   return dir;
 }
 
-#if defined(_WIN32)
-std::string LauncherDir() { return ProgramDir(); }
-#else
 namespace {
+std::string EnvPath(const char* name) {
+  const char* v = std::getenv(name);
+  if (!v || !*v) return "";
+  std::string s = v;
+  for (char& c : s)
+    if (c == '\\') c = '/';
+  while (s.size() > 1 && s.back() == '/') s.pop_back();
+  return s;
+}
+#if !defined(_WIN32)
 // XDG_DATA_HOME, or ~/.local/share: where the SDK keeps each game's user folder too.
 std::string DataHome() {
   if (const char* x = getenv("XDG_DATA_HOME"); x && *x) return x;
   return std::string(getenv("HOME") ? getenv("HOME") : ".") + "/.local/share";
 }
+#endif
 }  // namespace
 
-// On Linux the launcher and the games are inside the read only AppImage: everything written goes to the user's
-// data folder.
+bool UnderRecompLauncher() {
+  const char* v = std::getenv("RECOMPLAUNCHER");
+  return Project().recomplauncher && v && std::string(v) == "1";
+}
+
 std::string LauncherDir() {
-  static const std::string dir = DataHome() + "/" + Project().linux_data_folder;
+  static const std::string dir = [] {
+    // RecompLauncher's {data} folder: the one place it moves, backs up and keeps through updates.
+    if (UnderRecompLauncher())
+      if (std::string data = EnvPath("RECOMPLAUNCHER_DATA"); !data.empty()) return data;
+#if defined(_WIN32)
+    return ProgramDir();
+#else
+    // On Linux the launcher and the games are inside the read only AppImage. Portable: a folder beside the
+    // AppImage (or beside an unpacked AppDir); otherwise the user's data folder.
+    if (Project().portable) {
+      if (std::string appimage = EnvPath("APPIMAGE"); !appimage.empty())
+        return fs::u8path(appimage).parent_path().generic_u8string() + "/" + Project().linux_data_folder;
+      if (std::string appdir = EnvPath("APPDIR"); !appdir.empty()) return appdir + "/" + Project().linux_data_folder;
+      return ProgramDir() + "/" + Project().linux_data_folder;
+    }
+    return DataHome() + "/" + Project().linux_data_folder;
+#endif
+  }();
   return dir;
 }
-#endif
 
 // Features::output_resolution: how a game shows a picture `height` pixels high (16:9). Its own video mode when it
 // draws at that height by itself (GameInfo::native_heights), otherwise a native height times the draw scale: an exact
@@ -124,10 +151,22 @@ void SetOutput(trg::SettingsStore& st, const GameInfo& game, int width, int heig
 
 std::string GameDir(const GameInfo& game) { return LauncherDir() + "/games/" + game.id; }
 std::string GameDataDir(const GameInfo& game) { return GameDir(game) + "/game"; }
+
+std::vector<std::string> GameStartArgs(const GameInfo& game) {
+  std::vector<std::string> args = {"--game_data_root=" + GameDataDir(game)};
+  // Back and Start, or holding Esc, closes the game (game_side/return_to_launcher.cpp).
+  if (!Project().from_launcher_flag.empty()) args.push_back(Project().from_launcher_flag);
+  // Portable: the game's config file, saves, logs and caches go in its folder (ReXGlue v0.12's app.root).
+  if (Project().portable) args.push_back("--app.root=" + GameDir(game));
+  return args;
+}
+
 #if defined(_WIN32)
-std::string GameExePath(const GameInfo& game) { return GameDir(game) + "/" + game.exe; }
+std::string GameProgramDir(const GameInfo& game) { return ProgramDir() + "/games/" + game.id; }
+std::string GameExePath(const GameInfo& game) { return GameProgramDir(game) + "/" + game.exe; }
 std::string GameSettingsPath(const GameInfo& game) { return GameDir(game) + "/" + game.id + ".toml"; }
 #else
+std::string GameProgramDir(const GameInfo&) { return ProgramDir(); }
 // The games come inside the AppImage, beside the launcher, without ".exe"; each reads its settings from its user
 // folder (the games' OnConfigurePaths).
 std::string GameExePath(const GameInfo& game) {
@@ -135,12 +174,16 @@ std::string GameExePath(const GameInfo& game) {
   if (exe.size() > 4 && exe.compare(exe.size() - 4, 4, ".exe") == 0) exe.resize(exe.size() - 4);
   return ProgramDir() + "/" + exe;
 }
-std::string GameSettingsPath(const GameInfo& game) { return SavesDir(game) + "/" + game.id + ".toml"; }
+std::string GameSettingsPath(const GameInfo& game) {
+  if (Project().portable) return GameDir(game) + "/" + game.id + ".toml";  // the game's app.root
+  return SavesDir(game) + "/" + game.id + ".toml";
+}
 #endif
 std::string BackupsDir(const GameInfo& game) { return LauncherDir() + "/save-backups/" + game.id; }
 std::string CacheDir() { return LauncherDir() + "/cache"; }
 
 std::string SavesDir(const GameInfo& game) {
+  if (Project().portable) return GameDir(game) + "/user";  // ReXGlue v0.12: {app.root}/user
 #if defined(_WIN32)
   PWSTR docs = nullptr;
   std::string out;
@@ -169,7 +212,7 @@ bool BaseInstalled(const GameInfo& game) {
 
 std::string InstalledVersion(const GameInfo& game) {
 #if defined(_WIN32)
-  auto manifest = trg::update::ReadManifest(GameDir(game) + "/update-files.txt");
+  auto manifest = trg::update::ReadManifest(GameProgramDir(game) + "/update-files.txt");
   return manifest ? manifest->version : std::string();
 #else
   (void)game;

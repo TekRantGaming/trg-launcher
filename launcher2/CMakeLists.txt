@@ -34,6 +34,7 @@ add_library(trg_launcher2 STATIC
   src/saves.cpp
   src/projects.cpp
   src/projects_screen.cpp
+  src/recomp_launcher.cpp
   src/settings_screen.cpp
   src/setup_screen.cpp
   src/shader_screen.cpp

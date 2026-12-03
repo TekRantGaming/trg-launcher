@@ -341,17 +341,31 @@ XexInfo ReadXexInfo(const std::string& utf8_file) {
   const size_t got = size_t(f.gcount());
   if (got < 0x18 || h[0] != 'X' || h[1] != 'E' || h[2] != 'X' || h[3] != '2') return x;
   const uint32_t count = Be32(&h[0x14]);
+  bool patch = false;
+  uint32_t patch_target = 0, patch_source = 0;
   for (uint32_t i = 0; i < count && 0x20 + size_t(i) * 8 <= got; ++i) {
     const uint8_t* e = &h[0x18 + size_t(i) * 8];
-    if (Be32(e) != 0x00040006) continue;  // execution info
-    const uint32_t at = Be32(e + 4);
+    const uint32_t key = Be32(e), at = Be32(e + 4);
+    if (key == 0x000005FF && size_t(at) + 12 <= got) {
+      // A title update's delta patch descriptor: its size, the version it makes and the version it patches. Some
+      // patches (Outpost Kaloki X's Title Update 2) carry no execution info, only this.
+      patch = true;
+      patch_target = Be32(&h[at + 4]);
+      patch_source = Be32(&h[at + 8]);
+      continue;
+    }
+    if (key != 0x00040006) continue;  // execution info
     if (size_t(at) + 16 > got) return x;
     x.ok = true;
     x.media_id = Be32(&h[at]);
     x.version = Be32(&h[at + 4]);
     x.base_version = Be32(&h[at + 8]);
     x.title_id = Be32(&h[at + 12]);
-    return x;
+  }
+  if (patch) {  // the patch's own versions are what it brings default.xex from and to
+    x.ok = true;
+    x.version = patch_target;
+    x.base_version = patch_source;
   }
   return x;
 }
@@ -390,7 +404,7 @@ std::vector<AddonSource> FindAddonSources(const std::string& utf8_path, uint32_t
     AddonSource s{Utf8(xexp.parent_path()), true, {}};
     s.info.ok = true;
     s.info.content_type = kContentTitleUpdate;
-    s.info.title_id = x.title_id;
+    s.info.title_id = x.title_id ? x.title_id : title_id;  // a bare delta patch names no title
     s.info.version = x.version;
     s.info.base_version = x.base_version;
     s.info.display_name = Utf8(xexp.parent_path().filename());

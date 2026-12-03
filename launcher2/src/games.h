@@ -33,6 +33,10 @@ std::string LauncherDir();  // where it writes: its folder on Windows, XDG_DATA_
 // width x height (0 x 0: the screen's size), or, with `only_if_missing`, the default 1920 x 1080 when none is set yet.
 void SetOutput(trg::SettingsStore& st, const GameInfo& game, int width, int height, bool only_if_missing = false);
 std::string GameDir(const GameInfo& game);       // games/<id>: the program files from the release
+std::string GameProgramDir(const GameInfo& game);  // where the game's program is: GameDir, except under RecompLauncher
+                                                  // on Windows (its program in the release, its data in RECOMPLAUNCHER_DATA)
+// The arguments every start of the game gets: --game_data_root, the from-launcher flag and, when portable, --app.root.
+std::vector<std::string> GameStartArgs(const GameInfo& game);
 std::string GameDataDir(const GameInfo& game);   // games/<id>/game: the files from the player's copy
 std::string GameExePath(const GameInfo& game);
 std::string GameSettingsPath(const GameInfo& game);  // games/<id>/<id>.toml, read by the game at start

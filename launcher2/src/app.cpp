@@ -120,7 +120,8 @@ void App::Start() {
   }
   RefreshStates();
 
-  if (!options_.offline) {
+  // RecompLauncher installs and updates the game and this launcher itself: nothing here may update itself.
+  if (!options_.offline && !UnderRecompLauncher()) {
     art_->Start();
     // Updates install by themselves ("update them automatically when a new
     // version has been released"); the launcher checks once at startup.
@@ -132,6 +133,8 @@ void App::Start() {
     }
 #endif
     if (launcher_settings_->GetBool("update_check", true)) trg::StartUpdateCheck(self_updates_, self_updater_, "stable");
+  } else if (!options_.offline) {
+    art_->Start();  // RecompLauncher: the art still downloads
   } else {
     g_art_downloads_allowed = false;
     art_->Start();  // still loads what is cached; downloads are skipped while offline
@@ -397,9 +400,7 @@ bool App::LaunchGame(int game) {
     return false;
   }
   const GameInfo& g = Games()[game];
-  std::vector<std::string> args = {"--game_data_root=" + GameDataDir(g)};
-  // Back and Start, or holding Esc, closes the game (game_side/return_to_launcher.cpp).
-  if (!Project().from_launcher_flag.empty()) args.push_back(Project().from_launcher_flag);
+  std::vector<std::string> args = GameStartArgs(g);
   // Testing (--test-play): never the player's own saves in Documents, a private folder instead.
   if (options_.test_play >= 0) args.push_back("--user_data_root=" + LauncherDir() + "/test-userdata");
   // Features::output_resolution: the default size is written before the first Play, so the game gets it too.

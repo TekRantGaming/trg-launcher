@@ -19,10 +19,12 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <random>
 #include <string>
 #include <vector>
 
 #include "app.h"
+#include "recomp_launcher.h"
 #include "sounds.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_sdl2.h"
@@ -160,6 +162,18 @@ const ProjectConfig& Project() { return g_project; }
 
 int Run(const ProjectConfig& config, int argc, char** argv) {
   g_project = config;
+  if (g_project.other_projects_pinned >= 0 &&
+      size_t(g_project.other_projects_pinned) < g_project.other_projects.size()) {
+    std::mt19937 rng(std::random_device{}());
+    std::shuffle(g_project.other_projects.begin() + g_project.other_projects_pinned, g_project.other_projects.end(),
+                 rng);
+  }
+  // RecompLauncher's windowless setup and start (recomp_launcher.cpp): before any window or SDL.
+  if (g_project.recomplauncher)
+    for (int i = 1; i < argc; ++i) {
+      if (std::strcmp(argv[i], "--prepare") == 0) return trg::hub::RunPrepare(argc, argv);
+      if (std::strcmp(argv[i], "--play") == 0) return trg::hub::RunPlay(argc, argv);
+    }
   const std::string& name = g_project.name;
   trg::hub::AppOptions options;
   if (!g_project.release_server_env.empty())
