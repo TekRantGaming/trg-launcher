@@ -91,6 +91,13 @@ struct GameInfo {
   // The game can build its shader cache before it is played (--<prefix>prepare_shaders): the launcher shows the
   // shader screen first and again after the game or its title update changes. See launcher3/README.md.
   bool prepares_shaders = false;
+  // The game also writes <game dir>/cache/shaders/shader-manifest.txt after building them (one line per store
+  // file: name, length, FNV-1a 64 of that many first bytes). The shaders then count as ready only while every
+  // file still matches it, so a damaged or missing store is built again before the next Play.
+  bool verifies_shaders = false;
+  // More arguments for the game in its shader mode; "{dir}" becomes the game's folder (GameDir), for example a
+  // throwaway save folder for a game that plays itself to build its shaders.
+  std::vector<std::string> shader_args = {};
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.
@@ -113,6 +120,9 @@ struct Features {
   bool render_quality = true;      // <prefix>render_quality: upscaler modes (render_quality.cpp)
   bool controller_options = true;  // invert, camera sensitivity, deadzone, vibration, button remapping (input hook)
   bool achievement_toasts = true;  // the in game pop up and chime (achievement_toast.cpp)
+  // With achievement_toasts off: the runtime draws the pop up and the game only plays the chime, so the
+  // Achievements section has the Sound and Volume rows (<prefix>achievement_sound, <prefix>achievement_volume).
+  bool achievement_chime = false;
   // One Resolution row instead of Window size and Render resolution: the size the game draws at and shows (its own
   // video mode for GameInfo::native_heights, the draw scale for the rest) and the window's size. The upscaler modes
   // scale from it too (game_side/shared/render_quality.cpp). Off: the two separate rows.
@@ -131,6 +141,7 @@ struct ProjectConfig {
   // Names.
   std::string name;     // "The Whopping Recompilation Collection": window title, Steam shortcut, About
   std::string id;       // "whopping": the launcher's own settings file (<id>.txt) and temporary file names
+  std::string window_title;  // the launcher window's title; "" uses name
   std::string version;  // "1.0.6": shown in the launcher and compared with releases by the self updater
   std::string home_line;  // under the logo on Home ("All 3 games in one collection"); "" for none
   std::string about;      // the About section's paragraph

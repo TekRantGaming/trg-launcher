@@ -1,6 +1,7 @@
 #include "projects.h"
 
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -191,7 +192,12 @@ void Projects::Worker() {
     for (int kind = 0; kind < 2 && !stop_; ++kind) {
       const std::string url = kind == 0 ? p.grid_url : p.hero_url;
       if (url.empty()) continue;
-      const fs::path file = fs::u8path(Dir() + "/" + p.repo + (kind == 0 ? "_card" : "_hero") + Ext(url));
+      // Named after the address too, so a project whose art changes gets the new picture, not the cached one.
+      uint32_t h = 2166136261u;
+      for (unsigned char ch : url) h = (h ^ ch) * 16777619u;
+      char tag[16];
+      std::snprintf(tag, sizeof tag, "_%08x", h);
+      const fs::path file = fs::u8path(Dir() + "/" + p.repo + (kind == 0 ? "_card" : "_hero") + tag + Ext(url));
       std::string bytes;
       if (!ReadFile(file, bytes) && downloads_allowed_ && trg::HttpGet(url, bytes).empty()) WriteFile(file, bytes);
       Decoded d{i, kind == 1, 0, 0, {}};

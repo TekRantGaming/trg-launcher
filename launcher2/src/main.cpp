@@ -240,7 +240,8 @@ int Run(const ProjectConfig& config, int argc, char** argv) {
     ww = 1440;
     wh = 860;
   }
-  SDL_Window* win = SDL_CreateWindow(name.c_str(), SDL_WINDOWPOS_CENTERED,
+  const std::string& window_title = g_project.window_title.empty() ? name : g_project.window_title;
+  SDL_Window* win = SDL_CreateWindow(window_title.c_str(), SDL_WINDOWPOS_CENTERED,
                                      SDL_WINDOWPOS_CENTERED, ww, wh, flags);
   SDL_GLContext ctx = win ? SDL_GL_CreateContext(win) : nullptr;
   if (!ctx || !gl.Init()) {

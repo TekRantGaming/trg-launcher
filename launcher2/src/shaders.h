@@ -44,7 +44,10 @@ bool ReadShaderProgress(const std::string& utf8_file, ShaderProgress* out);
 // again when this changes.
 std::string ShaderStamp(const GameInfo& game);
 // The launcher's own settings keep the stamp of the last finished build (shaders_ready_<id>) and its count.
+// With GameInfo::verifies_shaders it is also false while the store does not match the game's manifest.
 bool ShadersReady(trg::SettingsStore& launcher, const GameInfo& game);
+std::string ShaderStorePath(const GameInfo& game);  // <game dir>/cache/shaders
+bool ShaderStoreIntact(const GameInfo& game);        // every file in shader-manifest.txt still matches
 void MarkShadersReady(trg::SettingsStore& launcher, const GameInfo& game, long long count);
 void ForgetShaders(trg::SettingsStore& launcher, const GameInfo& game);  // Rebuild shaders
 long long ShaderCount(trg::SettingsStore& launcher, const GameInfo& game);  // 0 when unknown

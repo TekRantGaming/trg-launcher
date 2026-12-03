@@ -2,7 +2,10 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <cstdint>
 #include <fstream>
+#include <map>
+#include <sstream>
 
 #include "addons.h"
 
@@ -83,8 +86,76 @@ std::string ShaderStamp(const GameInfo& game) {
   return InstalledVersion(game) + "|" + tu;
 }
 
+namespace {
+
+// FNV-1a 64 of the first `length` bytes of a file; false when it is shorter.
+bool HashPrefix(const fs::path& file, uint64_t length, uint64_t* out) {
+  std::ifstream f(file, std::ios::binary);
+  if (!f) return false;
+  uint64_t h = 0xcbf29ce484222325ull, left = length;
+  char buf[65536];
+  while (left > 0) {
+    const std::streamsize want = std::streamsize(left < sizeof buf ? left : sizeof buf);
+    f.read(buf, want);
+    if (f.gcount() != want) return false;
+    for (std::streamsize i = 0; i < want; ++i) {
+      h ^= uint8_t(buf[i]);
+      h *= 0x100000001b3ull;
+    }
+    left -= uint64_t(want);
+  }
+  *out = h;
+  return true;
+}
+
+// The store as it is on disk (names, sizes, times), to check it again only when it changed.
+std::string StoreSignature(const fs::path& folder) {
+  std::ostringstream s;
+  std::error_code ec;
+  for (fs::recursive_directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+    if (!it->is_regular_file(ec)) continue;
+    s << it->path().u8string().c_str() << '|' << it->file_size(ec) << '|'
+      << it->last_write_time(ec).time_since_epoch().count() << '\n';
+  }
+  return s.str();
+}
+
+}  // namespace
+
+std::string ShaderStorePath(const GameInfo& game) { return GameDir(game) + "/cache/shaders"; }
+
+bool ShaderStoreIntact(const GameInfo& game) {
+  const fs::path folder = fs::u8path(ShaderStorePath(game));
+  static std::map<std::string, std::pair<std::string, bool>> checked;  // game id -> signature, result
+  const std::string sig = StoreSignature(folder);
+  auto& memo = checked[game.id];
+  if (!sig.empty() && memo.first == sig) return memo.second;
+  bool ok = false;
+  if (std::ifstream m(folder / "shader-manifest.txt"); m) {
+    std::string line;
+    int files = 0;
+    ok = true;
+    while (ok && std::getline(m, line)) {
+      if (line.empty() || line[0] == '#') continue;
+      std::istringstream in(line);
+      std::string name, hash_text;
+      uint64_t length = 0, hash = 0;
+      if (!(in >> name >> length >> hash_text) || name.find("..") != std::string::npos) {
+        ok = false;
+        break;
+      }
+      ok = HashPrefix(folder / fs::u8path(name), length, &hash) && std::strtoull(hash_text.c_str(), nullptr, 16) == hash;
+      ++files;
+    }
+    if (files == 0) ok = false;
+  }
+  memo = {sig, ok};
+  return ok;
+}
+
 bool ShadersReady(trg::SettingsStore& launcher, const GameInfo& game) {
-  return launcher.Get(ReadyKey(game)) == ShaderStamp(game);
+  if (launcher.Get(ReadyKey(game)) != ShaderStamp(game)) return false;
+  return !game.verifies_shaders || ShaderStoreIntact(game);
 }
 
 void MarkShadersReady(trg::SettingsStore& launcher, const GameInfo& game, long long count) {
@@ -115,8 +186,18 @@ bool ShaderJob::Start(const GameInfo& game, const std::vector<std::string>& extr
   std::vector<std::string> args = GameStartArgs(game);
   args.push_back("--" + prefix + "prepare_shaders=true");
   args.push_back("--" + prefix + "shader_progress=" + file_);
-  args.insert(args.end(), extra.begin(), extra.end());
   const std::string exe = GameExePath(game), dir = GameDir(game);
+  for (std::string a : game.shader_args) {
+    for (size_t at; (at = a.find("{dir}")) != std::string::npos;) a.replace(at, 5, dir);
+    args.push_back(a);
+  }
+  args.insert(args.end(), extra.begin(), extra.end());
+  // The game's window opens behind the launcher without taking the focus (SDL reads this when it shows it).
+#if defined(_WIN32)
+  _putenv_s("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
+#else
+  setenv("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0", 1);
+#endif
   game_ = -1;
   for (int i = 0; i < GameCount(); ++i)
     if (&Games()[size_t(i)] == &game || std::string(Games()[size_t(i)].id) == game.id) game_ = i;

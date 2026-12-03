@@ -109,6 +109,37 @@ std::string SetupStamp(const std::string& game, const std::string& update, const
 
 }  // namespace
 
+// Builds the shaders when they are not ready for this version and title update, or their store is damaged
+// (GameInfo::verifies_shaders). 0 when they are ready, 2 when they could not be built.
+int PrepareShadersIfNeeded(TextFileSettings& launcher, const GameInfo& game, double from, double to) {
+  if (!game.prepares_shaders || ShadersReady(launcher, game)) return 0;
+  ShaderJob job;
+  std::string error;
+  Progress(from, "Preparing the shaders for your graphics card");
+  if (!job.Start(game, {}, &error)) {
+    std::printf("%s\n", error.c_str());
+    return 2;
+  }
+  double last = -1;
+  while (job.running()) {
+    job.Poll(Now());
+    const ShaderProgress& p = job.progress();
+    if (Now() - last > 2.0) {
+      const double f = p.total > 0 ? double(p.done) / double(p.total) : 0.0;
+      Progress(from + (to - from) * f, p.stage.empty() ? std::string("Preparing the shaders") : p.stage);
+      last = Now();
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  }
+  if (job.state() != ShaderJob::State::kDone) {
+    const std::string why = !job.error().empty() ? job.error() : job.progress().message;
+    std::printf("The shaders could not be prepared%s%s\n", why.empty() ? "." : ": ", why.c_str());
+    return 2;
+  }
+  MarkShadersReady(launcher, game, job.progress().total);
+  return 0;
+}
+
 int RunPrepare(int argc, char** argv) {
   const GameInfo& game = Games().front();
   std::string game_file, update_file;
@@ -203,32 +234,7 @@ int RunPrepare(int argc, char** argv) {
   }
 
   // 4. The shaders, for this version and title update.
-  if (game.prepares_shaders && !ShadersReady(launcher, game)) {
-    ShaderJob job;
-    std::string error;
-    Progress(0.6, "Preparing the shaders for your graphics card");
-    if (!job.Start(game, {}, &error)) {
-      std::printf("%s\n", error.c_str());
-      return 2;
-    }
-    double last = -1;
-    while (job.running()) {
-      job.Poll(Now());
-      const ShaderProgress& p = job.progress();
-      if (Now() - last > 2.0) {
-        const double f = p.total > 0 ? double(p.done) / double(p.total) : 0.0;
-        Progress(0.6 + 0.39 * f, p.stage.empty() ? std::string("Preparing the shaders") : p.stage);
-        last = Now();
-      }
-      std::this_thread::sleep_for(std::chrono::milliseconds(200));
-    }
-    if (job.state() != ShaderJob::State::kDone) {
-      const std::string why = !job.error().empty() ? job.error() : job.progress().message;
-      std::printf("The shaders could not be prepared%s%s\n", why.empty() ? "." : ": ", why.c_str());
-      return 2;
-    }
-    MarkShadersReady(launcher, game, job.progress().total);
-  }
+  if (const int code = PrepareShadersIfNeeded(launcher, game, 0.6, 0.99); code != 0) return code;
 
   launcher.Set(stamp_key, stamp);
   launcher.Save();
@@ -242,6 +248,12 @@ int RunPlay(int argc, char** argv) {
   if (DetectState(game) != GameState::kInstalled) {
     std::printf("%s is not set up yet. Set it up again in RecompLauncher.\n", game.title);
     return 4;
+  }
+  // Shaders that are missing or damaged are built again first (the game would otherwise build them as it plays).
+  {
+    TextFileSettings launcher(LauncherDir() + "/" + Project().id + ".txt");
+    if (PrepareShadersIfNeeded(launcher, game, 0.0, 1.0) != 0)
+      std::printf("Starting without prepared shaders: they are built as you play.\n");
   }
   std::vector<std::string> args = GameStartArgs(game);
   {

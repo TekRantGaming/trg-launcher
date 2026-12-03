@@ -551,6 +551,11 @@ std::vector<Section> GameSections(App& app, int g) {
     // Notifications in game (game_side/achievement_toast.cpp), as in the TRG ports.
     trg::SettingsStore& st = *app.game_ui(g).settings;
     if (!Project().features.achievement_toasts) {
+      if (Project().features.achievement_chime) {
+        r.Heading("NOTIFICATIONS");
+        r.Toggle("Sound", "The chime that plays with each achievement pop up.", K("achievement_sound"), true);
+        r.SliderInt("Volume", "How loud the chime is.", K("achievement_volume"), 80, 0, 100, 5, "%d%%");
+      }
     } else {
     r.Heading("NOTIFICATIONS");
     r.Toggle("Notifications", "A pop up when you unlock an achievement in game.", K("achievement_toasts"), true);
