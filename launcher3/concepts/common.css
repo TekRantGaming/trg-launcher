@@ -1,0 +1,37 @@
+/* Shared pieces for the TRG Launcher 3 concept mockups (1920 x 1080). */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #05070d; }
+body { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #eef2f8; -webkit-font-smoothing: antialiased; }
+#art { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.screen { display: none; position: absolute; inset: 0; }
+.screen.on { display: block; }
+.abs { position: absolute; }
+
+/* Game wordmark (stand-in for the project's logo PNG) */
+.logo { font-family: Bahnschrift, "Segoe UI", sans-serif; line-height: .86; text-transform: uppercase; }
+.logo .l1 { font-weight: 700; font-stretch: condensed; letter-spacing: 2px;
+  background: linear-gradient(180deg, #f4fff4 0%, #b9f7c0 45%, #3fd17a 100%); -webkit-background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 #0b3a24) drop-shadow(0 10px 30px rgba(40, 220, 120, .35)); }
+.logo .l2 { font-weight: 600; letter-spacing: 14px; color: #9fe8b8; opacity: .9; }
+
+/* Controller glyphs */
+.hints { display: flex; gap: 38px; align-items: center; font-size: 19px; color: #dfe6ee; }
+.hint { display: flex; align-items: center; gap: 12px; }
+.g { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 14px "Segoe UI"; color: #fff; }
+.g.a { background: #3dbb3d; } .g.b { background: #e0413a; } .g.x { background: #2f7fe0; } .g.y { background: #e8b51e; color: #222; }
+.g.bump { width: 46px; height: 28px; border-radius: 9px; border: 2px solid #dfe6ee; background: none; font-size: 12px; }
+.g.view { border-radius: 8px; border: 2px solid #dfe6ee; background: none; width: 34px; height: 28px; font-size: 13px; }
+
+/* Project tiles: stand-ins for the art from Other TRG Projects */
+.tile { position: relative; overflow: hidden; border-radius: 10px; background: var(--c1);
+  background-image: radial-gradient(120% 90% at 80% 10%, var(--c2), transparent 60%), linear-gradient(160deg, var(--c1), var(--c3)); }
+.tile .t { position: absolute; left: 14px; right: 14px; bottom: 12px; font: 700 17px Bahnschrift, sans-serif; line-height: 1.05;
+  text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.tile .s { position: absolute; left: 14px; top: 10px; font-size: 12px; opacity: .85; letter-spacing: .5px; }
+.tile::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px); }
+
+/* Discord and Steam marks (simplified) */
+.ico { display: inline-block; width: 26px; height: 26px; }
+.focus { outline: 4px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 10px rgba(255,255,255,.08), 0 18px 50px rgba(0,0,0,.6); }
+.dim { color: #9aa6b6; }

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include <trg/platform.h>
 #include <trg/updater.h>
@@ -23,13 +24,15 @@ trg::UpdaterConfig GameUpdaterConfig(const GameInfo& game);
 extern std::string g_release_server;
 
 struct GameJobs {
-  enum class Kind { kNone, kDownload, kUpdateCheck, kInstall };
+  enum class Kind { kNone, kDownload, kUpdateCheck, kInstall, kTitleUpdate, kDlc, kRemoveAddon };
   Kind kind = Kind::kNone;
   std::string message;       // the last result, for the player
   bool message_is_error = false;
   bool quiet = false;        // the automatic startup update: no message unless something was installed
   std::string update_found;  // a newer version found by the startup check ("" when none)
   std::string from_version;  // what was installed when the download started ("" for a first download)
+  std::string done_message;  // add-on jobs: the message on success
+  std::vector<std::string> dlc_installed;
   trg::UpdateCheck check;
   trg::InstallReport report;
   trg::Task task;            // last, so it stops before the results above go away
@@ -45,6 +48,11 @@ void StartUpdateCheck(const GameInfo& game, GameJobs& jobs);
 void StartInstall(const GameInfo& game, const std::string& path, GameJobs& jobs);
 void StartDiscInstall(const GameInfo& game, const std::string& image, GameJobs& jobs);
 void StartPackageInstall(const GameInfo& game, const std::string& path, GameJobs& jobs);
+// Add-ons (addons.h): the title update and DLC from the player's console.
+void StartTitleUpdateInstall(const GameInfo& game, const std::string& path, GameJobs& jobs);
+void StartDlcInstall(const GameInfo& game, const std::string& path, GameJobs& jobs);
+void StartRemoveTitleUpdate(const GameInfo& game, GameJobs& jobs);
+void StartRemoveDlc(const GameInfo& game, const DlcInfo& dlc, GameJobs& jobs);
 // Call each frame: collects a finished job's result into jobs.message.
 // Returns true on the frame a job finished.
 bool PollJobs(const GameInfo& game, GameJobs& jobs);

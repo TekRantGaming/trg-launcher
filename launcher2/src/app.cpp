@@ -1,5 +1,7 @@
 #include "app.h"
 
+#include "addons.h"
+
 #include "discord_icon.inc"
 #include "steam_icon.inc"
 #include "sounds.h"
@@ -112,6 +114,9 @@ void App::Start() {
     games_[i] = std::make_unique<GameUi>();
     games_[i]->index = i;
     games_[i]->settings = std::make_unique<TomlSettings>(GameSettingsPath(Games()[i]));
+    // A title update or DLC change cut short last time is finished or undone before anything reads the game.
+    const std::string recovered = RecoverAddons(Games()[i]);
+    if (!recovered.empty()) SetToast(recovered);
   }
   RefreshStates();
 
@@ -156,10 +161,21 @@ void App::Start() {
     OpenProjects();
   } else if (v == "settings") {
     OpenCollection();
+  } else if (v.rfind("setup:", 0) == 0) {
+    const int g = std::atoi(v.c_str() + 6);
+    PickFor focus = PickFor::kGame;
+    if (v.find(":tu") != std::string::npos) focus = PickFor::kTitleUpdate;
+    if (v.find(":dlc") != std::string::npos) focus = PickFor::kDlc;
+    OpenSetup(g, focus);
+  } else if (v.rfind("shaders:", 0) == 0) {
+    OpenShaders(std::atoi(v.c_str() + 8), true);
+  } else if (single()) {
+    OpenHome();
   }
 }
 
 void App::Stop() {
+  shader_job_.Stop();
   for (auto& g : games_) {
     if (g) g->jobs.task.Cancel();
   }
@@ -184,12 +200,22 @@ ImVec4 App::clear_color() const { return ImVec4(0.0f, 0.0f, 0.0f, 1.0f); }
 
 void App::OpenHome(int focus_game) {
   RefreshStates();
+  if (single()) {
+    current_ = 0;
+    if (view_ != View::kSingleHome) FocusSingleHomePlay();
+    view_ = View::kSingleHome;
+    return;
+  }
   if (focus_game >= 0) FocusGameOnHome(focus_game);
   if (focus_game == -2) FocusProjectsOnHome();
   view_ = View::kHome;
 }
 
 void App::OpenHub(int game) {
+  if (single()) {  // the game's page is Home
+    OpenHome();
+    return;
+  }
   if (game < 0 || game >= GameCount()) return;
   current_ = game;
   RefreshStates();
@@ -205,7 +231,7 @@ void App::OpenGameSettings(int game, const char* section) {
   gu.achievements.loaded = false;  // read again: the game may have unlocked some since
   gu.settings_view.in_rows = false;
   if (section) {
-    const int s = FindGameSection(section);
+    const int s = FindGameSection(*this, game, section);
     if (s >= 0) {
       gu.settings_view.section = s;
       gu.settings_view.in_rows = true;
@@ -216,13 +242,51 @@ void App::OpenGameSettings(int game, const char* section) {
 
 void App::OpenInstall(int game) {
   if (game < 0 || game >= GameCount()) return;
+  // The setup screen does the install itself in the single game layout, and for games with add-ons.
+  if (single() || HasAddonSteps(Games()[game])) {
+    OpenSetup(game, PickFor::kGame);
+    return;
+  }
   current_ = game;
   view_ = View::kInstall;
+}
+
+void App::OpenSetup(int game, PickFor focus) {
+  if (game < 0 || game >= GameCount()) return;
+  current_ = game;
+  RefreshStates();
+  FocusSetup(*this, game, focus);
+  view_ = View::kSetup;
+}
+
+void App::OpenShaders(int game, bool start) {
+  if (game < 0 || game >= GameCount()) return;
+  current_ = game;
+  if (start && !shader_job_.running()) StartShaders(game);
+  view_ = View::kShaders;
+}
+
+void App::StartShaders(int game) {
+  std::vector<std::string> extra;
+  if (options_.test_play >= 0) extra.push_back("--user_data_root=" + LauncherDir() + "/test-userdata");
+  std::string error;
+  if (!shader_job_.Start(Games()[game], extra, &error)) SetToast(error, true);
+}
+
+bool App::ShadersWanted(int game) const {
+  const GameInfo& g = Games()[game];
+  if (!g.prepares_shaders || shaders_skipped_ == game) return false;
+  if (!launcher_settings_->GetBool("shaders_before_play", true)) return false;
+  return !ShadersReady(*launcher_settings_, g);
 }
 
 void App::OpenProjects() { view_ = View::kProjects; }
 
 void App::OpenCollection() {
+  if (single()) {  // the launcher's own options are a section of the game's settings
+    OpenGameSettings(0, "Launcher");
+    return;
+  }
   collection_view_.in_rows = false;
   view_ = View::kCollection;
 }
@@ -230,9 +294,13 @@ void App::OpenCollection() {
 const char* App::PrimaryLabel(int game) const {
   if (games_[game]->jobs.task.running()) return "Please wait";
   if (running_game_ == game) return "Playing";
+  if (shader_job_.running() && shader_job_.game() == game) return "Preparing";
   switch (states_[game]) {
     case GameState::kNotDownloaded: return "Download";
-    case GameState::kDownloaded: return "Play";  // asks for the player's copy first (the games come in the zip)
+    case GameState::kDownloaded:  // asks for the player's copy first (the games come in the zip)
+      if (single() || HasAddonSteps(Games()[game]))
+        return BaseInstalled(Games()[game]) ? "Continue setup" : "Set up";
+      return "Play";
     case GameState::kInstalled: return "Play";
   }
   return "";
@@ -251,7 +319,10 @@ void App::PrimaryAction(int game) {
       OpenInstall(game);
       break;
     case GameState::kInstalled:
-      Play(game);
+      if (ShadersWanted(game))
+        OpenShaders(game, true);
+      else
+        Play(game);
       break;
   }
 }
@@ -319,6 +390,10 @@ bool App::LaunchGame(int game) {
   }
   if (games_[game]->jobs.task.running()) {
     SetToast("Please wait until the download finishes.");
+    return false;
+  }
+  if (shader_job_.running()) {
+    SetToast("Please wait until the shaders are ready, or stop them first.");
     return false;
   }
   const GameInfo& g = Games()[game];
@@ -420,6 +495,9 @@ void App::Idle() {
   for (int i = 0; i < GameCount(); ++i) {
     GameJobs& jobs = games_[i]->jobs;
     if (jobs.kind == GameJobs::Kind::kInstall && view_ == View::kInstall && current_ == i) continue;
+    if (jobs.kind != GameJobs::Kind::kDownload && jobs.kind != GameJobs::Kind::kUpdateCheck &&
+        view_ == View::kSetup && current_ == i)
+      continue;  // the setup screen moves on to the next step itself
     if (PollJobs(Games()[i], jobs)) {
       RefreshStates();
       // The startup check stays quiet unless it installed something (no release yet, offline...).
@@ -434,6 +512,10 @@ void App::Idle() {
 }
 
 void App::DropFile(const std::string& path) {
+  if (view_ == View::kSetup) {
+    StartPickedJob(*this, current_, SetupDropTarget(*this, current_), path);
+    return;
+  }
   if (view_ != View::kInstall) return;
   GameUi& u = *games_[current_];
   u.disc_path = path;
@@ -500,6 +582,8 @@ bool App::Frame() {
   PollSelfUpdate();
   projects_->Poll();
   for (int i = 0; i < GameCount(); ++i) PollManage(i);
+  HandlePickerResult(*this);
+  shader_job_.Poll(ImGui::GetTime());
   if (view_ != drawn_view_) {
     dash::StartTransition();
     drawn_view_ = view_;
@@ -512,6 +596,9 @@ bool App::Frame() {
     case View::kInstall: DrawInstall(*this, current_); break;
     case View::kCollection: DrawCollection(*this); break;
     case View::kProjects: DrawProjects(*this); break;
+    case View::kSingleHome: DrawSingleHome(*this); break;
+    case View::kSetup: DrawSetup(*this, current_); break;
+    case View::kShaders: DrawShaders(*this, current_); break;
   }
   dash::EndFrame();
   Idle();

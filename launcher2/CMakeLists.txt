@@ -17,6 +17,7 @@ FetchContent_MakeAvailable(trg_stb)
 add_library(trg_launcher2 STATIC
   src/main.cpp
   src/achievements.cpp
+  src/addons.cpp
   src/app.cpp
   src/art.cpp
   src/art_source.cpp
@@ -34,6 +35,10 @@ add_library(trg_launcher2 STATIC
   src/projects.cpp
   src/projects_screen.cpp
   src/settings_screen.cpp
+  src/setup_screen.cpp
+  src/shader_screen.cpp
+  src/shaders.cpp
+  src/single_home.cpp
   src/sounds.cpp
   src/steam_button.cpp
   src/steam_shortcut.cpp

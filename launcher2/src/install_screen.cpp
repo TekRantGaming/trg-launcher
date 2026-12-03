@@ -23,7 +23,9 @@
 
 #include <trg/platform.h>
 
+#include "addons.h"
 #include "app.h"
+#include "install_parts.h"
 
 namespace trg::hub {
 namespace {
@@ -38,6 +40,7 @@ struct Picker {
   std::mutex mu;
   bool open = false, done = false;
   int game = -1;
+  PickFor what = PickFor::kGame;
   std::string path;  // the chosen file; empty when cancelled
 #if defined(_WIN32)
   HWND dialog = nullptr;  // the picker's window, once it is showing
@@ -147,14 +150,18 @@ std::string ShowPicker(HWND owner, const std::wstring& title, bool package, bool
 }
 #endif
 
-void OpenPicker(SDL_Window* owner, int game, const std::string& title, bool folder = false) {
-  const bool package = Games()[game].source == InstallSource::kPackage;
+}  // namespace
+
+void OpenPicker(SDL_Window* owner, int game, const std::string& title, bool folder, PickFor what) {
+  // Title updates and DLC are packages too (files without an extension).
+  const bool package = Games()[game].source == InstallSource::kPackage || what != PickFor::kGame;
   {
     std::lock_guard<std::mutex> lock(g_picker.mu);
     if (g_picker.open) return;
     g_picker.open = true;
     g_picker.done = false;
     g_picker.game = game;
+    g_picker.what = what;
     g_picker.path.clear();
 #if defined(_WIN32)
     g_picker.dialog = nullptr;
@@ -204,7 +211,31 @@ void PickerToFront() {
 #endif
 }
 
-void CopyCard(const GameInfo& game, ImVec2 a, float w) {
+void HandlePickerResult(App& app) {
+  std::unique_lock<std::mutex> lock(g_picker.mu);
+  if (!g_picker.done) return;
+  g_picker.done = false;
+  const int pg = g_picker.game;
+  const PickFor what = g_picker.what;
+  const std::string file = g_picker.path;
+  lock.unlock();
+  if (file.empty() || pg < 0 || pg >= GameCount()) return;
+  StartPickedJob(app, pg, what, file);
+}
+
+void StartPickedJob(App& app, int g, PickFor what, const std::string& path) {
+  GameUi& u = app.game_ui(g);
+  switch (what) {
+    case PickFor::kGame:
+      u.disc_path = path;
+      StartInstall(Games()[g], path, u.jobs);
+      break;
+    case PickFor::kTitleUpdate: StartTitleUpdateInstall(Games()[g], path, u.jobs); break;
+    case PickFor::kDlc: StartDlcInstall(Games()[g], path, u.jobs); break;
+  }
+}
+
+float CopyCard(const GameInfo& game, ImVec2 a, float w) {
   const Frame& f = F();
   const ProjectConfig& p = Project();
   const bool disc = game.source == InstallSource::kDisc;
@@ -245,7 +276,10 @@ void CopyCard(const GameInfo& game, ImVec2 a, float w) {
             : "Copy the package from your own console or its storage: it is the one file in Content\\0000000000000000\\" +
                   std::string(id) + "\\000D0000. A folder it was extracted to works too. The full game is always unlocked.",
        w / f.s - 40);
+  return b.y - a.y;
 }
+
+namespace {
 
 // The rows for an Xbox Live Arcade game: packages found on this PC, then the package file or a folder.
 void PackageRows(App& app, int g, Rows& r) {
@@ -287,27 +321,55 @@ void PackageRows(App& app, int g, Rows& r) {
     app.packages().Rescan();
 }
 
+// The rows for a disc: images found on this PC, then the file.
+void DiscRows(App& app, int g, Rows& r) {
+  const GameInfo& game = Games()[g];
+  GameUi& u = app.game_ui(g);
+
+    r.Paragraph("This recompilation plays the original Xbox 360 game, so it needs a disc image (.iso) that you made "
+                "from your own " + std::string(game.title) + " disc. The game's files are copied from it. Nothing "
+                "from the game comes with the launcher.");
+    if (u.jobs.message_is_error && !u.jobs.message.empty()) r.Paragraph(u.jobs.message, false);
+    app.discs().Start();
+    for (const FoundDisc& d : app.discs().Found(game.title_id)) {
+      char size[32];
+      std::snprintf(size, sizeof size, "%.1f GB", double(d.size) / (1024.0 * 1024.0 * 1024.0));
+      const std::string name = std::filesystem::u8path(d.path).filename().u8string();
+      if (r.Button(name, "Found on this PC: " + d.path + "  (" + size + ")", "Install")) {
+        u.disc_path = d.path;
+        StartInstall(game, d.path, u.jobs);
+      }
+    }
+    if (app.discs().running())
+      r.Paragraph(app.discs().Found(game.title_id).empty() ? "Looking for your disc image on this PC..."
+                                                           : "Still looking for others...");
+    else if (app.discs().Found(game.title_id).empty())
+      r.Paragraph("No disc image of this game was found on this PC. Choose it yourself below.");
+    if (PickerOpen()) {
+      r.Paragraph("Choose your disc image in the file window that opened.");
+      if (r.Button("Show the file window", "Brings the file window to the front, in case it opened behind."))
+        PickerToFront();
+    } else if (r.Button("Choose disc image", "Pick the .iso file, or drop it on this window.")) {
+      OpenPicker(app.window(), g, "Choose your " + std::string(game.title) + " disc image");
+    }
+    if (!app.discs().running() && r.Button("Search again", "Looks through this PC for disc images again."))
+      app.discs().Rescan();
+}
+
 }  // namespace
+
+void BaseInstallRows(App& app, int g, Rows& r) {
+  if (Games()[g].source == InstallSource::kPackage)
+    PackageRows(app, g, r);
+  else
+    DiscRows(app, g, r);
+}
 
 void DrawInstall(App& app, int g) {
   const Frame& f = F();
   const GameInfo& game = Games()[g];
   GameUi& u = app.game_ui(g);
 
-  // The file picker's answer (it may come after the player has left this screen).
-  {
-    std::unique_lock<std::mutex> lock(g_picker.mu);
-    if (g_picker.done) {
-      g_picker.done = false;
-      const int pg = g_picker.game;
-      const std::string file = g_picker.path;
-      lock.unlock();
-      if (!file.empty() && pg >= 0 && pg < GameCount()) {
-        app.game_ui(pg).disc_path = file;
-        StartInstall(Games()[pg], file, app.game_ui(pg).jobs);
-      }
-    }
-  }
   if (PollJobs(game, u.jobs)) {
     app.RefreshStates();
     if (!u.jobs.message_is_error && u.jobs.message != "Cancelled.") {
@@ -336,37 +398,8 @@ void DrawInstall(App& app, int g) {
       r.Progress(u.jobs.task.label(), u.jobs.task.fraction());
       r.Paragraph("You can leave this screen: the install carries on and the game is ready when it finishes.");
       if (r.Button("Cancel", "Stops the install. Nothing is left half done.")) u.jobs.task.Cancel();
-    } else if (game.source == InstallSource::kPackage) {
-      PackageRows(app, g, r);
     } else {
-      r.Paragraph("This recompilation plays the original Xbox 360 game, so it needs a disc image (.iso) that you made "
-                  "from your own " + std::string(game.title) + " disc. The game's files are copied from it. Nothing "
-                  "from the game comes with the launcher.");
-      if (u.jobs.message_is_error && !u.jobs.message.empty()) r.Paragraph(u.jobs.message, false);
-      app.discs().Start();
-      for (const FoundDisc& d : app.discs().Found(game.title_id)) {
-        char size[32];
-        std::snprintf(size, sizeof size, "%.1f GB", double(d.size) / (1024.0 * 1024.0 * 1024.0));
-        const std::string name = std::filesystem::u8path(d.path).filename().u8string();
-        if (r.Button(name, "Found on this PC: " + d.path + "  (" + size + ")", "Install")) {
-          u.disc_path = d.path;
-          StartInstall(game, d.path, u.jobs);
-        }
-      }
-      if (app.discs().running())
-        r.Paragraph(app.discs().Found(game.title_id).empty() ? "Looking for your disc image on this PC..."
-                                                             : "Still looking for others...");
-      else if (app.discs().Found(game.title_id).empty())
-        r.Paragraph("No disc image of this game was found on this PC. Choose it yourself below.");
-      if (PickerOpen()) {
-        r.Paragraph("Choose your disc image in the file window that opened.");
-        if (r.Button("Show the file window", "Brings the file window to the front, in case it opened behind."))
-          PickerToFront();
-      } else if (r.Button("Choose disc image", "Pick the .iso file, or drop it on this window.")) {
-        OpenPicker(app.window(), g, "Choose your " + std::string(game.title) + " disc image");
-      }
-      if (!app.discs().running() && r.Button("Search again", "Looks through this PC for disc images again."))
-        app.discs().Rescan();
+      BaseInstallRows(app, g, r);
     }
   }
   CopyCard(game, f.P(752, 96), std::max(320.0f, f.size.x / f.s - 752 - 48));

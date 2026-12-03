@@ -5,6 +5,7 @@
 #include <filesystem>
 
 
+#include "addons.h"
 #include "games.h"
 #include "package.h"
 
@@ -55,7 +56,15 @@ std::vector<FoundPackage> PackageFinder::Found(uint32_t title_id) const {
   std::lock_guard<std::mutex> lock(mu_);
   std::vector<FoundPackage> out;
   for (const FoundPackage& d : found_)
-    if (d.title_id == title_id) out.push_back(d);
+    if (d.title_id == title_id && d.content_type == 0x000D0000) out.push_back(d);
+  return out;
+}
+
+std::vector<FoundPackage> PackageFinder::FoundAddons(uint32_t title_id, uint32_t content_type) const {
+  std::lock_guard<std::mutex> lock(mu_);
+  std::vector<FoundPackage> out;
+  for (const FoundPackage& d : found_)
+    if (d.title_id == title_id && d.content_type == content_type) out.push_back(d);
   return out;
 }
 
@@ -111,14 +120,26 @@ void PackageFinder::Run() {
       std::string name = Utf8(e.path().filename());
       std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return char(std::tolower(c)); });
       const bool xex = name == "default.xex";
-      if (!xex && (parent != "000d0000" || e.path().has_extension())) continue;
+      const bool addon = parent == "000b0000" || parent == "00000002";
+      if (!xex && ((parent != "000d0000" && !addon) || e.path().has_extension())) continue;
       const std::string path = xex ? Utf8(e.path().parent_path()) : Utf8(e.path());
       if (path.rfind(own, 0) == 0) continue;
       if (std::find(seen.begin(), seen.end(), path) != seen.end()) continue;
       seen.push_back(path);
-      const uint32_t id = xex ? ReadXexTitleId(Utf8(e.path())) : ReadPackageTitleId(path);
-      for (const GameInfo& g : Games()) {
-        if (g.title_id == id) found.push_back({path, id, static_cast<long long>(e.file_size(ec2)), xex});
+      if (addon) {
+        const PackageInfo info = ReadPackageInfo(path);
+        if (!info.ok || (info.content_type != kContentTitleUpdate && info.content_type != kContentMarketplace))
+          continue;
+        for (const GameInfo& g : Games()) {
+          if (g.title_id == info.title_id)
+            found.push_back({path, info.title_id, static_cast<long long>(e.file_size(ec2)), false, info.content_type,
+                             info.display_name});
+        }
+      } else {
+        const uint32_t id = xex ? ReadXexTitleId(Utf8(e.path())) : ReadPackageTitleId(path);
+        for (const GameInfo& g : Games()) {
+          if (g.title_id == id) found.push_back({path, id, static_cast<long long>(e.file_size(ec2)), xex});
+        }
       }
       std::lock_guard<std::mutex> lock(mu_);
       found_ = found;

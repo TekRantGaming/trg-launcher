@@ -1,5 +1,7 @@
 #include "games.h"
 
+#include "addons.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -156,7 +158,13 @@ GameState DetectState(const GameInfo& game) {
   std::error_code ec;
   if (!fs::exists(PathOf(GameExePath(game)), ec)) return GameState::kNotDownloaded;
   if (!fs::exists(PathOf(GameDataDir(game) + "/default.xex"), ec)) return GameState::kDownloaded;
+  if (RequiredAddonsMissing(game)) return GameState::kDownloaded;  // setup goes on: the title update (addons.h)
   return GameState::kInstalled;
+}
+
+bool BaseInstalled(const GameInfo& game) {
+  std::error_code ec;
+  return fs::exists(PathOf(GameDataDir(game) + "/default.xex"), ec);
 }
 
 std::string InstalledVersion(const GameInfo& game) {

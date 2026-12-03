@@ -27,6 +27,33 @@ enum class InstallSource {
              // extracted to; the full game is always unlocked by the game's port, not here
 };
 
+// A title update (TU) from the player's own console: the package in Content/<profile>/<title ID>/000B0000, or a folder
+// it was extracted to (with default.xexp). A port built against the updated game lists the update it was made with,
+// and setup installs it straight after the game: its files go over the game's own (games/<id>/game), the originals
+// are kept so it can be taken off again, and a kept copy goes back over a reinstalled game by itself. See addons.h.
+struct TitleUpdateInfo {
+  const char* name = nullptr;     // "Title Update 2"; nullptr: the game has no title update step
+  const char* version = nullptr;  // the game version it brings default.xex to ("1.0.2.0"), checked; nullptr: any
+  bool required = true;           // Play waits for it (ports usually need the update they were built against)
+  const char* note = nullptr;     // one line on the setup page ("The port is built on this update.")
+  // The tested file, for the setup page and the About section (nothing but `version` is checked).
+  const char* copy_name = nullptr;  // "TU_16L61V6_0000004000000.00000000000O1"
+  const char* copy_size = nullptr;  // "1,449,984 bytes"
+  const char* copy_sha1 = nullptr;
+};
+
+// Downloadable content the port can use: a package from Content/<profile>/<title ID>/00000002. A package is matched
+// to an entry by its file name or by words in its display name. Installed DLC is extracted to
+// games/<id>/addons/dlc/<dlc id> and listed in games/<id>/addons.toml for the game (game_side/shared/addons.cpp).
+struct DlcInfo {
+  const char* id;                     // folder name: "map_pack_1"
+  const char* name;                   // "Map Pack 1"
+  const char* match = nullptr;        // words in the package's display name, case ignored; nullptr: `name`
+  const char* file_name = nullptr;    // the package's file name (its content ID) when known: matched exactly
+  bool required = false;              // DLC is usually optional
+  const char* description = nullptr;  // one line on the setup page
+};
+
 struct GameInfo {
   const char* id;          // folder and settings name: "sneak_king" (games/<id>, <id>.toml, Documents/<id>)
   const char* title;       // "Sneak King"
@@ -58,6 +85,12 @@ struct GameInfo {
   // for them, separated by commas ("720,1080"); nullptr: 720 only. Other sizes use the runtime's draw scale. (The
   // game side must then keep the video mode the launcher writes; shared/render_quality.cpp sets 1280 x 720.)
   const char* native_heights = nullptr;
+  // Add-ons from the player's own console, installed on the setup screen after the game (addons.h).
+  TitleUpdateInfo title_update = {};
+  std::vector<DlcInfo> dlc = {};
+  // The game can build its shader cache before it is played (--<prefix>prepare_shaders): the launcher shows the
+  // shader screen first and again after the game or its title update changes. See launcher3/README.md.
+  bool prepares_shaders = false;
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.
@@ -86,7 +119,15 @@ struct Features {
   bool output_resolution = true;
 };
 
+// How Home is laid out.
+enum class Layout {
+  kCollection,  // 2.0: the games as tiles, each with its own game page
+  kSingleGame,  // 3.0 (launcher3): one game, its page is Home, with setup and shader screens
+};
+
 struct ProjectConfig {
+  Layout layout = Layout::kCollection;  // trg::launcher3::Run sets kSingleGame
+
   // Names.
   std::string name;     // "The Whopping Recompilation Collection": window title, Steam shortcut, About
   std::string id;       // "whopping": the launcher's own settings file (<id>.txt) and temporary file names
@@ -122,6 +163,7 @@ struct ProjectConfig {
   std::string steam_art_base;  // Add to Steam artwork folder URL, ending in "/": cover.png, wide.png, hero.png,
                                // logo.png and icon.png (raw.githubusercontent.com/<repo>/main/docs/steam/)
   std::vector<OtherProject> other_projects = TrgProjects();
+  std::string news_url;  // Home's What's new card (3.0): "" = the repo's releases page
 };
 
 // Runs the launcher until the player quits. Call once from main.

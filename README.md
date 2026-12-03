@@ -1,9 +1,10 @@
 # TRG Launcher
 
-**Two launchers live here, and both are kept.** Pick one per project:
+**Three launchers live here, and all are kept.** Pick one per project:
 
 | | |
 | --- | --- |
+| **[TRG Launcher 3.0](launcher3/README.md)** | The launcher for a project with one game: the game's page is Home, and setup walks the player through their copy, the title update and DLC the port needs or can use, then a shader preparation screen. It is the 2.0 dashboard in its single game layout, with the same project file. |
 | **[TRG Launcher 2.0](launcher2/README.md)** | A console style dashboard for one game or a whole collection: game art, installs from the player's disc image or Xbox Live Arcade package, game and launcher updates, achievements, save backups, Add to Steam, Discord and Other TRG Projects. A project fills in one file. Made for The Whopping Recompilation Collection. |
 | **TRG Launcher 1.x** (below) | The settings window before one game, embedded in the game's own ImGui frame or in its own window. You write its pages in code. |
 
@@ -127,6 +128,10 @@ PLAY at 60 FPS to show the before-Play pop-up) and `--update-preview` (the Updat
 
 ## Changes
 
+- **3.0.0:** TRG Launcher 3.0 in [`launcher3/`](launcher3/README.md) (`trg::launcher3`, built when `TRG_LAUNCHER_3`
+  is on): the single game layout (design A), title updates and DLC from the player's console with a journaled,
+  crash safe install, and the shader screen. 2.0 gains the same add-ons and shaders through new `GameInfo` fields
+  with defaults, so existing collections build and look unchanged. 1.x is unchanged.
 - **2.0.0:** TRG Launcher 2.0 in [`launcher2/`](launcher2/README.md) (`trg::launcher2`, built when `TRG_LAUNCHER_2` is on):
   The Whopping Recompilation Collection's launcher as a template with one project file, with Xbox Live Arcade
   package installs from Trials: The Recompilation Collection. 1.x is unchanged and still the default; 1.x also gains

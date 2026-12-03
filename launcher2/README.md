@@ -15,9 +15,10 @@ Collection. A project describes itself in one file; everything else comes from h
 | **Controller settings** | **Other TRG Projects** |
 | ![Controller](docs/images/launcher-controller.jpg) | ![Projects](docs/images/launcher-projects.jpg) |
 
-## 1.x or 2.0?
+## 1.x, 2.0 or 3.0?
 
-Both live in this repository and both are kept. Pick per project:
+All live in this repository and all are kept. Pick per project. For a project with one game, use
+[TRG Launcher 3.0](../launcher3/README.md): this dashboard in its single game layout, with the same project file.
 
 | | TRG Launcher 1.x (`trg::launcher`) | TRG Launcher 2.0 (`trg::launcher2`) |
 | --- | --- | --- |
@@ -117,6 +118,11 @@ exe, release zip name, Xbox 360 title ID, colour and tagline, its `InstallSource
 the facts of the copy the port was made with, and `own_mouse_look` for a game whose own hook turns the camera with
 the mouse.
 
+From 3.0, a game can also list the **title update** it is built on (`title_update`), the **DLC** it can use
+(`dlc`) and whether it **prepares shaders** before it is played (`prepares_shaders`). A collection's game that
+lists add-ons gets the setup screen from its Install button, and the Add-ons and Shaders settings sections. All
+three are off by default. See [launcher3/README.md](../launcher3/README.md).
+
 ### Resolution
 
 Display has one **Resolution** row (Your screen, 1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160; 1920 × 1080 by
@@ -198,6 +204,8 @@ whopping.txt                 the launcher's own settings
 games/<id>/                  each game's program files (from the release zip)
 games/<id>/game/             the files from the player's disc or package
 games/<id>/<id>.toml         the game's settings, written by the launcher, read by the game at start
+games/<id>/addons/           title update and DLC files (3.0, launcher3/README.md)
+games/<id>/addons.toml       the installed add-ons, read by the game
 save-backups/<id>/           save backups made from the Saves section
 cache/                       art, Other TRG Projects, downloads
 Documents/<id>/              the game's saves, where the ReXGlue runtime keeps them

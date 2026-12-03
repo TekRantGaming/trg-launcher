@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRG Launcher 3 concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a launcher's own dark console UI, quiet and confident
+   IDEA: a console dashboard's screen picker: pick a design, then flick through its screens
+   PICTURE: the selected screen, large, framed like a TV
+   COLOUR and TYPE: space black, TRG green accent; Chakra Petch titles, Inter text
+   LAYOUT: title, design switcher, big screen, screen strip, notes */
+:root{color-scheme:dark;--bg:#070a10;--panel:#111722;--ink:#eef2f8;--dim:#98a3b3;--acc:#3fd17a;--line:rgba(255,255,255,.09)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(63,209,122,.12),transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px);max-width:1400px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,50px)/1.05 "Chakra Petch",sans-serif;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--dim);max-width:70ch;margin:0}
+.designs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:28px 0 20px}
+.d{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-height:44px}
+.d b{display:block;font:700 22px "Chakra Petch",sans-serif}
+.d span{color:var(--dim);font-size:15px}
+.d[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset;background:#13201a}
+.d:focus-visible,.s:focus-visible,.nav button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tv{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55);aspect-ratio:16/9}
+.tv img{width:100%;height:100%;object-fit:contain;display:block}
+.nav{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none;padding:0 12px}
+.nav button{pointer-events:auto;width:48px;height:48px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer}
+.caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 2px 0;color:var(--dim);font-size:15px}
+.caption b{color:var(--ink)}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 2px 6px}
+.s{all:unset;cursor:pointer;flex:none;width:200px;scroll-snap-align:start;border-radius:10px;overflow:hidden;border:2px solid transparent;background:var(--panel)}
+.s img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.s span{display:block;padding:6px 10px;font-size:14px;color:var(--dim)}
+.s[aria-current=true]{border-color:var(--acc)}.s[aria-current=true] span{color:var(--ink)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:30px}
+.notes section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.notes h2{font:700 22px "Chakra Petch",sans-serif;margin:0 0 8px}
+.notes ul{margin:0;padding-left:20px;color:#cdd5e0}
+.small{color:var(--dim);font-size:13px;margin-top:22px}
+a{color:var(--acc)}
+@media(max-width:700px){.designs,.notes{grid-template-columns:1fr}.s{width:150px}}
+</style></head><body>
+<div class="band">
+  <h1>TRG Launcher 3: three single-game designs</h1>
+  <p class="lede">Built on Launcher 2.0, but for a project with one game. Every design covers install help, the shader preparation screen, settings, Other TRG Projects, Discord and Add to Steam. Pick one and we build it.</p>
+
+  <div class="designs" id="designs"></div>
+  <div class="tv"><img id="big" alt=""><div class="nav"><button id="prev" aria-label="Previous screen">‹</button><button id="next" aria-label="Next screen">›</button></div></div>
+  <div class="caption"><span><b id="capT"></b> <span id="capS"></span></span><span>Arrow keys move between screens</span></div>
+  <div class="strip" id="strip"></div>
+
+  <div class="notes">
+    <section><h2>In all three</h2><ul>
+      <li>Setup in 4 steps: your copy, install, shaders, play</li>
+      <li>Nothing from the game is shown until it is installed</li>
+      <li>The shader page stands alone, counts its work and carries on at the next start if stopped</li>
+      <li>NEXT START tags on settings that apply at start, and a Rebuild shaders row</li>
+      <li>Controller first, with button hints that match the device</li>
+    </ul></section>
+    <section><h2>How they differ</h2><ul>
+      <li><b>A</b> is closest to v2, so it's the least work to build</li>
+      <li><b>B</b> keeps every section one press away in the rail</li>
+      <li><b>C</b> is the most console-like, with sheets over the art</li>
+      <li>Parts can be mixed, for example A's home with B's setup rail</li>
+    </ul></section>
+  </div>
+  <p class="small">Sample project: Outpost Kaloki X. The space art is a stand-in, painted in code, for a project's own SteamGridDB images. Versions, counts and sizes are sample values.</p>
+</div>
+<script>
+{
+const D=[
+ {k:'a',name:'A · Spotlight',sub:'v2\'s game page as Home',file:'a-spotlight',screens:['home','install','shaders','settings']},
+ {k:'b',name:'B · Command Rail',sub:'Every section in a left rail',file:'b-rail',screens:['home','install','shaders','settings']},
+ {k:'c',name:'C · Cinematic',sub:'Logo, one big Play, a dock',file:'c-cinema',screens:['home','install','shaders','settings','projects']}];
+const label={home:'Home',install:'Install',shaders:'Shaders',settings:'Settings',projects:'Other TRG Projects',board:'Overview board'};
+let di=0,si=0;
+const $=id=>document.getElementById(id);
+const list=()=>[...D[di].screens,'board'];
+const src=s=>s==='board'?`board-${D[di].file}.jpg`:`${D[di].file}-${s}.jpg`;
+function render(){
+  $('designs').innerHTML=D.map((d,i)=>`<button class="d" data-i="${i}" aria-pressed="${i===di}"><b>${d.name}</b><span>${d.sub}</span></button>`).join('');
+  const L=list();
+  $('strip').innerHTML=L.map((s,i)=>`<button class="s" data-i="${i}" aria-current="${i===si}"><img src="${src(s)}" alt="${D[di].name}, ${label[s]}" loading="lazy"><span>${label[s]}</span></button>`).join('');
+  $('big').src=src(L[si]);$('big').alt=`${D[di].name}: ${label[L[si]]}`;
+  $('capT').textContent=D[di].name;$('capS').textContent='· '+label[L[si]];
+  const cur=$('strip').children[si];if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});
+  try{history.replaceState(null,'','#'+D[di].k)}catch(e){}
+}
+const step=n=>{const L=list();si=(si+n+L.length)%L.length;render()};
+$('designs').addEventListener('click',e=>{const b=e.target.closest('.d');if(b){di=+b.dataset.i;si=0;render()}});
+$('strip').addEventListener('click',e=>{const b=e.target.closest('.s');if(b){si=+b.dataset.i;render()}});
+$('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+const h=location.hash.slice(1);const f=D.findIndex(d=>d.k===h);if(f>=0)di=f;
+render();
+}
+</script>
+</body></html>

@@ -4,8 +4,14 @@ This repo is the shared launcher for every TekRantGaming PC port. **When a new p
 in. Do not write a new one.** It already contains the design built for Outpost Kaloki X and the SMS port: animated
 header, sidebar pages, label/help rows with segmented buttons, the status card and the Quit / Save / PLAY footer.
 
-## Two launchers
+## Three launchers
 
+- **3.0** (`launcher3/`, `trg::launcher3`): the launcher for a project with ONE game (design A). It is 2.0 in its
+  single game layout (`ProjectConfig::layout = Layout::kSingleGame`), so its screens live in `launcher2/src`
+  (`single_home.cpp`, `setup_screen.cpp`, `shader_screen.cpp`, `addons.cpp`, `shaders.cpp`). A project copies
+  `launcher3/examples/single/project.cpp` and calls `trg::launcher3::Run`. Read `launcher3/README.md` first.
+  Title updates (`GameInfo::title_update`), DLC (`GameInfo::dlc`) and shader preparation
+  (`GameInfo::prepares_shaders`) work in 2.0 collections too.
 - **2.0** (`launcher2/`, `trg::launcher2`): the dashboard for one game or a collection, from The Whopping
   Recompilation Collection. A project copies `launcher2/examples/whopping/project.cpp`, fills in its
   `trg::hub::ProjectConfig` and calls `trg::hub::Run`. Read `launcher2/README.md` first. Improvements to the
@@ -63,3 +69,14 @@ The full guide is in docs/INTEGRATION.md.
 - `TRG_LAUNCHER_AUTOPLAY=1` presses PLAY by itself: use it to test the game start without clicking.
 - Per-game features that patch the game itself (King Kong's button prompts, its render-quality presets) stay in the
   game. Only the parts any port can use belong here.
+
+## Notes for 3.0 add-ons and shaders
+
+- Every change to a player's game files must survive being cut off at any point: write the journal first, keep the
+  originals, write the marker last, extract to `.part` and rename. `RecoverAddons` runs at start. Keep it that way.
+- Test the add-ons with `build\launcher3\trg_addons_test.exe` (also run by ctest), and every 3.0 screen with
+  `.\launcher3\tools\screens.ps1 -Offline` (renders to `build\launcher3\screens`).
+- `--view setup:0[:tu|:dlc]`, `--view shaders:0` and `--drop <path>` open the 3.0 screens directly. The stand-in
+  game `trg_fake_game` acts out shader preparation (`TRG_FAKE_SHADER_*` environment variables).
+- `game_side/shared/addons.cpp` and `shader_prepare.cpp` have not been built in a shipped port yet: the first port
+  that uses them should check them.

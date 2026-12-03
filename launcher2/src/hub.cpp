@@ -37,7 +37,9 @@ void CardTitle(ImVec2 a, const std::string& small, const std::string& big) {
   Text(f.semibold, 26, ImVec2(a.x + 18 * f.s, a.y + 34 * f.s), White(), big);
 }
 
-void AchievementsCard(App& app, int g, ImVec2 a, ImVec2 b) {
+}  // namespace
+
+void DrawAchievementsCard(App& app, int g, ImVec2 a, ImVec2 b) {
   const Frame& f = F();
   Card(a, b);
   if (app.state(g) != GameState::kInstalled) {
@@ -72,7 +74,7 @@ void AchievementsCard(App& app, int g, ImVec2 a, ImVec2 b) {
       total ? float(ach.unlocked) / float(total) : 0.0f, White());
 }
 
-void NewsCard(App& app, int g, ImVec2 a, ImVec2 b) {
+void DrawNewsCard(App& app, int g, ImVec2 a, ImVec2 b) {
   const Frame& f = F();
   f.dl->AddRectFilled(a, b, IM_COL32(20, 20, 24, 255), 10 * f.s);
   Cover(app.art().Get(g, ArtKind::kHero), a, b, 0.75f, 0.15f, 10 * f.s);
@@ -84,7 +86,7 @@ void NewsCard(App& app, int g, ImVec2 a, ImVec2 b) {
        v.empty() ? std::string("Release notes") : "Version " + v + " release notes");
 }
 
-void SavesCard(App& app, int g, ImVec2 a, ImVec2 b) {
+void DrawSavesCard(App& app, int g, ImVec2 a, ImVec2 b) {
   const Frame& f = F();
   Card(a, b);
   const std::vector<Backup>& backups = app.backups(g);
@@ -96,8 +98,6 @@ void SavesCard(App& app, int g, ImVec2 a, ImVec2 b) {
   if (gu.manage.running())
     Text(f.regular, 14, ImVec2(a.x + 18 * f.s, a.y + 104 * f.s), White(0.85f), gu.manage.label());
 }
-
-}  // namespace
 
 void FocusHubPlay() { hub = HubState(); }
 
@@ -187,9 +187,9 @@ void DrawHub(App& app, int g) {
   const ImVec2 ca[3] = {ImVec2(f.X(48), top), ImVec2(f.X(48) + w0 + 14 * f.s, top),
                         ImVec2(f.X(48) + w0 + w1 + 28 * f.s, top)};
   const ImVec2 cb[3] = {ImVec2(ca[0].x + w0, bottom), ImVec2(ca[1].x + w1, bottom), ImVec2(ca[2].x + w1, bottom)};
-  AchievementsCard(app, g, ca[0], cb[0]);
-  NewsCard(app, g, ca[1], cb[1]);
-  SavesCard(app, g, ca[2], cb[2]);
+  DrawAchievementsCard(app, g, ca[0], cb[0]);
+  DrawNewsCard(app, g, ca[1], cb[1]);
+  DrawSavesCard(app, g, ca[2], cb[2]);
   for (int i = 0; i < 3; ++i) {
     if (hub.row == 1 && hub.col == i) FocusRing(ca[i], cb[i], 10);
     if (Hover(ca[i], cb[i])) hovered = 3 + i;
@@ -209,7 +209,10 @@ void DrawHub(App& app, int g) {
     case 1: app.OpenGameSettings(g); break;
     case 2: app.OpenGameSettings(g, "Saves and install"); break;
     case 3: app.OpenGameSettings(g, "Achievements"); break;
-    case 4: trg::OpenUrl(std::string("https://github.com/") + Project().repo + "/releases"); break;
+    case 4:
+      trg::OpenUrl(Project().news_url.empty() ? std::string("https://github.com/") + Project().repo + "/releases"
+                                              : Project().news_url);
+      break;
     case 5: app.OpenGameSettings(g, "Saves and install"); break;
     default: break;
   }

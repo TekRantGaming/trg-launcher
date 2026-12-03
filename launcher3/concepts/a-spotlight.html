@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TRG Launcher 3 - Concept A: Spotlight</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .top { left: 70px; right: 70px; top: 38px; display: flex; align-items: center; justify-content: space-between; font-size: 20px; }
+  .brand { display: flex; align-items: center; gap: 14px; letter-spacing: 3px; font: 600 15px Bahnschrift; color: #a9b6c6; }
+  .brand b { background: #3fd17a; color: #04140b; padding: 3px 8px; border-radius: 5px; letter-spacing: 1px; }
+  .topr { display: flex; align-items: center; gap: 30px; color: #c7d0dc; }
+  .status { font-size: 22px; color: #d5dde7; display: flex; gap: 14px; align-items: center; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #3fd17a; box-shadow: 0 0 12px #3fd17a; }
+  .btns { display: flex; gap: 22px; }
+  .pill { height: 74px; padding: 0 38px; border-radius: 40px; background: rgba(255,255,255,.12); display: flex; align-items: center; gap: 14px;
+    font: 600 23px "Segoe UI"; backdrop-filter: blur(8px); }
+  .pill.main { background: #fff; color: #0a0d12; padding: 0 48px 0 40px; }
+  .pill .ico { width: 24px; height: 24px; }
+  .card { background: rgba(28,34,44,.62); border-radius: 14px; backdrop-filter: blur(14px); padding: 24px 26px; overflow: hidden; }
+  .card h4 { font: 400 16px "Segoe UI"; color: #aab4c2; margin-bottom: 8px; }
+  .card .big { font: 600 34px "Segoe UI"; }
+  .bar { height: 7px; background: rgba(255,255,255,.14); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #fff; border-radius: 4px; }
+  .badge { width: 58px; height: 58px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #3a4a5e, #18202b); margin-right: 8px; color: #cfe; }
+  .badge.on { background: linear-gradient(145deg, #3fd17a, #0e5a35); color: #fff; }
+  .lbl { font: 600 19px "Segoe UI"; color: #dfe6ee; }
+  /* settings */
+  .side a { display: block; font-size: 23px; padding: 20px 28px; border-radius: 10px; color: #cfd6df; margin-bottom: 6px; }
+  .side a.sel { background: rgba(255,255,255,.14); color: #fff; }
+  .row { display: flex; justify-content: space-between; align-items: center; height: 86px; padding: 0 34px; border-bottom: 1px solid rgba(255,255,255,.08);
+    font-size: 23px; }
+  .row.f { border-radius: 10px; background: rgba(255,255,255,.12); border: 0; outline: 4px solid #fff; }
+  .val { display: flex; gap: 26px; align-items: center; color: #fff; }
+  .val::before { content: "◀"; font-size: 16px; color: #cfd6df; } .val::after { content: "▶"; font-size: 16px; }
+  .ns { font: 700 12px "Segoe UI"; letter-spacing: 1px; color: #1d1405; background: #f2c66d; padding: 3px 8px; border-radius: 4px; margin-left: 14px; vertical-align: 3px; }
+  .help { background: rgba(28,34,44,.75); border-radius: 14px; padding: 28px; font-size: 18px; line-height: 1.55; color: #c9d1db; }
+  .help b { display: block; color: #fff; font-size: 20px; margin-bottom: 12px; }
+  /* install */
+  .steps { display: flex; gap: 14px; font-size: 18px; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 10px 22px 10px 12px; border-radius: 30px; background: rgba(255,255,255,.07); color: #9aa6b6; }
+  .step i { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal;
+    background: rgba(255,255,255,.12); font-weight: 700; font-size: 15px; color: #fff; }
+  .step.done i { background: #3fd17a; color: #04140b; } .step.cur { background: rgba(255,255,255,.18); color: #fff; }
+  .opt { display: flex; align-items: center; gap: 22px; height: 96px; padding: 0 34px; font-size: 23px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .opt .ico { width: 34px; height: 34px; color: #9fe8b8; }
+  .opt small { display: block; font-size: 16px; color: #9aa6b6; margin-top: 2px; }
+  .opt .go { margin-left: auto; font-size: 20px; color: #cfd6df; }
+  .facts { display: grid; grid-template-columns: 170px 1fr; row-gap: 14px; font-size: 17px; }
+  .facts span:nth-child(odd) { color: #8f9bab; } .facts span:nth-child(even) { color: #e6ecf3; font-family: Consolas, monospace; font-size: 16px; }
+</style></head>
+<body>
+<canvas id="art"></canvas>
+
+<!-- HOME -->
+<div class="screen" id="home">
+  <div class="abs top">
+    <div class="brand"><b>TRG</b> TEKRANTGAMING LAUNCHER</div>
+    <div class="topr"><span style="color:#9fe8b8">Launcher 3.0.0</span><span>2:04 AM</span><span id="gearA"></span></div>
+  </div>
+  <div class="abs" style="left:70px;top:130px" id="logoA"></div>
+  <div class="abs status" style="left:72px;top:448px"><span class="dot"></span>Ready to play <span class="dim">·</span> Version 1.4.2
+    <span class="dim">·</span> Shaders ready <span class="dim">·</span> 18 of 50 achievements</div>
+  <div class="abs btns" style="left:62px;top:508px">
+    <div class="pill main focus" id="playA"></div>
+    <div class="pill" id="setA"></div>
+    <div class="pill">Saves and install</div>
+    <div class="pill" id="steamA"></div>
+  </div>
+
+  <div class="abs card" style="left:70px;top:640px;width:470px;height:176px">
+    <h4>Achievements</h4><div class="big" style="margin-bottom:12px">18 of 50</div>
+    <div class="bar"><i style="width:36%"></i></div>
+    <div style="margin-top:14px;font-size:16px;color:#aab4c2">Latest: <span style="color:#fff">Kaloki Commander</span> · 2 days ago</div>
+  </div>
+  <div class="abs card" style="left:562px;top:640px;width:470px;height:176px">
+    <h4>What's new</h4><div class="big" style="font-size:26px">Version 1.4.2</div>
+    <div style="margin-top:10px;font-size:16px;color:#aab4c2;line-height:1.5">Ultrawide support, faster loading,<br>shader pack 7 for this version</div>
+  </div>
+  <div class="abs card" style="left:1054px;top:640px;width:400px;height:176px">
+    <h4>Shaders</h4><div class="big" style="font-size:28px;display:flex;gap:12px;align-items:center">
+      <span style="color:#3fd17a" id="chkA"></span>4,210 ready</div>
+    <div style="margin-top:10px;font-size:16px;color:#aab4c2;line-height:1.5">Shader pack 7 installed.<br>No pauses for new effects.</div>
+  </div>
+  <div class="abs card" style="left:1476px;top:640px;width:374px;height:176px;background:linear-gradient(135deg,rgba(88,101,242,.85),rgba(60,70,190,.7))">
+    <h4 style="color:#dfe3ff">Community</h4>
+    <div class="big" style="font-size:28px;display:flex;gap:14px;align-items:center" id="discA"></div>
+    <div style="margin-top:10px;font-size:16px;color:#dfe3ff">Bug reports, news and builds</div>
+  </div>
+
+  <div class="abs lbl" style="left:72px;top:848px">More from TekRantGaming</div>
+  <div class="abs" style="left:70px;top:884px;display:flex;gap:16px" id="stripA"></div>
+  <div class="abs hints" style="right:70px;top:1022px">
+    <div class="hint"><span class="g a">A</span>Play</div><div class="hint"><span class="g y">Y</span>Add to Steam</div>
+    <div class="hint"><span class="g view">☰</span>Settings</div><div class="hint"><span class="g b">B</span>Exit</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="settings">
+  <div class="abs top"><div class="brand" style="font:400 20px 'Segoe UI';letter-spacing:0;color:#c7d0dc">Outpost Kaloki X&nbsp;&nbsp;›&nbsp;&nbsp;<b style="background:none;color:#fff;padding:0">Settings</b></div>
+    <div class="topr"><span>2:05 AM</span></div></div>
+  <div class="abs side" style="left:70px;top:150px;width:420px">
+    <a class="sel">Display</a><a>Graphics</a><a>Shaders</a><a>Controller</a><a>Keyboard and mouse</a><a>Audio</a><a>Achievements</a><a>Saves and install</a><a>Updates</a><a>About</a>
+  </div>
+  <div class="abs" style="left:560px;top:130px;font:600 40px 'Segoe UI'">Display</div>
+  <div class="abs" style="left:560px;top:220px;width:850px">
+    <div class="row"><span>Resolution</span><span class="val">2560 × 1440</span></div>
+    <div class="row"><span>Window mode</span><span class="val">Borderless</span></div>
+    <div class="row f"><span>Frame rate limit <span class="ns">NEXT START</span></span><span class="val">120 FPS</span></div>
+    <div class="row"><span>VSync</span><span class="val">On</span></div>
+    <div class="row"><span>Aspect ratio</span><span class="val">Fill (21:9)</span></div>
+    <div class="row"><span>Monitor</span><span class="val">Display 1</span></div>
+    <div class="row"><span>Brightness</span><span class="val">50</span></div>
+  </div>
+  <div class="abs help" style="left:1460px;top:220px;width:390px">
+    <b>Frame rate limit</b>The game was made for 30 FPS. Its physics now run on their own clock, so any limit is safe. Unlimited uses the most power.
+    <div style="margin-top:18px;color:#f2c66d;font-size:16px">Applies the next time the game starts.</div>
+  </div>
+  <div class="abs hints" style="right:70px;top:1022px">
+    <div class="hint"><span class="g a">A</span>Change</div><div class="hint"><span class="g x">X</span>Default</div>
+    <div class="hint"><span class="g b">B</span>Back</div><div class="hint"><span class="g bump">LB</span><span class="g bump">RB</span>Section</div>
+  </div>
+</div>
+
+<!-- INSTALL -->
+<div class="screen" id="install">
+  <div class="abs top"><div class="brand"><b>TRG</b> FIRST-TIME SETUP</div><div class="topr"><span>2:06 AM</span></div></div>
+  <div class="abs steps" style="left:70px;top:112px">
+    <div class="step cur"><i>1</i>Your copy</div><div class="step"><i>2</i>Install</div><div class="step"><i>3</i>Shaders</div><div class="step"><i>4</i>Play</div>
+  </div>
+  <div class="abs" style="left:70px;top:200px;width:1000px">
+    <div style="font:600 42px 'Segoe UI';margin-bottom:18px">Your copy of the game</div>
+    <div style="font-size:20px;line-height:1.55;color:#c7d0dc;margin-bottom:34px">This port plays the original Xbox Live Arcade game, so it needs the game package from your own console.
+      We looked in Downloads, Desktop and Documents and found one copy. Nothing from the game comes with the launcher.</div>
+    <div class="opt focus" style="border-radius:10px;background:rgba(255,255,255,.12);border:0"><span id="iA1"></span>
+      <div>Outpost Kaloki X<small>D:\Xbox\Content\0000000000000000\XXXXXXXX\000D0000 · 112 MB · matches</small></div><span class="go">Install ›</span></div>
+    <div class="opt"><span id="iA2"></span><div>Choose the file myself<small>Or drop it on this window</small></div><span class="go">›</span></div>
+    <div class="opt"><span id="iA3"></span><div>Search again<small>Plug in a USB drive first if your copy is on one</small></div><span class="go">›</span></div>
+    <div class="opt"><span id="iA4"></span><div>How do I get my copy?<small>Step-by-step guide on the project page</small></div><span class="go">›</span></div>
+  </div>
+  <div class="abs card" style="left:1180px;top:200px;width:670px;height:600px;padding:34px">
+    <div style="font:600 24px 'Segoe UI';margin-bottom:24px">The copy this port was made from</div>
+    <div class="facts">
+      <span>Game</span><span>Outpost Kaloki X</span><span>Console</span><span>Xbox 360 (Xbox Live Arcade)</span>
+      <span>Region</span><span>All regions</span><span>Title ID</span><span>XXXXXXXX</span><span>Version</span><span>1.0.0.2 (TU 2)</span>
+      <span>Package size</span><span>112 MB</span><span>SHA1</span><span>3f1c…9a07</span><span>MD5</span><span>b81e…22c4</span>
+      <span>Installed size</span><span>186 MB</span>
+    </div>
+    <div style="margin-top:30px;font-size:16px;line-height:1.55;color:#9aa6b6">Only the title ID is checked, so any good copy of the same game works.</div>
+  </div>
+  <div class="abs hints" style="right:70px;top:1022px"><div class="hint"><span class="g a">A</span>Select</div><div class="hint"><span class="g b">B</span>Back</div></div>
+</div>
+
+<!-- SHADERS -->
+<div class="screen" id="shaders">
+  <div class="abs top"><div class="brand"><b>TRG</b> FIRST-TIME SETUP</div><div class="topr"><span>2:09 AM</span></div></div>
+  <div class="abs steps" style="left:70px;top:112px">
+    <div class="step done"><i>✓</i>Your copy</div><div class="step done"><i>✓</i>Install</div><div class="step cur"><i>3</i>Shaders</div><div class="step"><i>4</i>Play</div>
+  </div>
+  <div class="abs" style="left:70px;top:230px" id="logoA2"></div>
+  <div class="abs" style="left:70px;top:640px;width:1780px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px">
+      <div><div style="font:600 40px 'Segoe UI'">Preparing shaders</div>
+        <div style="font-size:20px;color:#c7d0dc;margin-top:8px">Done once for each version, so the game never pauses to build an effect the first time it appears.</div></div>
+      <div style="text-align:right"><div style="font:300 76px 'Segoe UI';line-height:1">69%</div><div style="font-size:19px;color:#aab4c2">2,914 of 4,210 · about 40 s left</div></div>
+    </div>
+    <div class="bar" style="height:12px"><i style="width:69%;background:linear-gradient(90deg,#3fd17a,#b9f7c0);box-shadow:0 0 18px #3fd17a"></i></div>
+    <div style="display:flex;gap:40px;margin-top:22px;font-size:17px;color:#aab4c2">
+      <span><span style="color:#3fd17a">✓</span> Shader pack 7 downloaded</span><span><span style="color:#3fd17a">✓</span> Merged with your cache</span>
+      <span style="color:#fff">● Compiling pipelines for your GPU (NVIDIA GeForce RTX 4070)</span></div>
+  </div>
+  <div class="abs card" style="left:70px;top:880px;width:900px;height:96px;display:flex;align-items:center;gap:18px;font-size:18px;color:#c7d0dc">
+    <span style="font:600 14px 'Segoe UI';color:#04140b;background:#9fe8b8;padding:4px 10px;border-radius:5px">TIP</span>
+    Hold Back and Start in game to come back to this launcher at any time.</div>
+  <div class="abs hints" style="right:70px;top:1022px">
+    <div class="hint" style="color:#9aa6b6">Stopping is safe: it carries on at the next start</div><div class="hint"><span class="g b">B</span>Stop</div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  document.getElementById('logoA').innerHTML = logoHTML(1);
+  document.getElementById('logoA2').innerHTML = logoHTML(.8);
+  document.getElementById('gearA').innerHTML = ICON.gear;
+  document.getElementById('playA').innerHTML = ICON.play + 'Play';
+  document.getElementById('setA').innerHTML = ICON.gear + 'Settings';
+  document.getElementById('steamA').innerHTML = ICON.steam + 'Add to Steam';
+  document.getElementById('chkA').innerHTML = ICON.check;
+  document.getElementById('discA').innerHTML = ICON.discord + 'Join our Discord';
+  document.getElementById('stripA').innerHTML = PROJECTS.slice(0, 7).map(p => tileHTML(p, 'width:232px;height:118px')).join('');
+  ['iA1','iA2','iA3','iA4'].forEach((id, i) => document.getElementById(id).innerHTML = [ICON.disc, ICON.grid, ICON.update, ICON.home][i]);
+  window.onScreen = id => paintArt({
+    home: { planetX: .74, planetY: .5, planetR: .34, dark: .05 },
+    settings: { planetX: .85, planetY: .6, planetR: .4, dark: .55, blur: 18 },
+    install: { neutral: true, gx: .82, gy: .45 },
+    shaders: { planetX: .78, planetY: .42, planetR: .3, dark: .15 },
+  }[id]);
+</script>
+</body></html>

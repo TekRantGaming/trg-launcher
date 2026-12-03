@@ -1,4 +1,4 @@
-# Game side: what each game needs for TRG Launcher 2.0
+# Game side: what each game needs for TRG Launcher 2.0 and 3.0
 
 The launcher writes settings and starts the games; small hooks inside each game read those settings and talk back.
 These files are the ones The Whopping Recompilation Collection ships in its three ReXGlue games. Copy the ones you
@@ -17,6 +17,9 @@ All of them use `bk_` as their setting prefix. Rename it to your project's `sett
 | Window to the front | calls `AllowSetForegroundWindow` for the new process | `game_window.cpp` brings its window forward once and hides the cursor while the controller is used |
 | Achievements page | reads `games/<id>/game/achievements/achievements.toml`, its icons, and the runtime's unlock file | `achievements_export.cpp` writes the list and icons out of the game's XDBF on its first run |
 | Test runs | `test_background_env` set: nothing takes focus | the same variable (`BK_TEST_BACKGROUND`) keeps the game window where it opens |
+| Shaders (GameInfo::prepares_shaders) | starts the game with `--bk_prepare_shaders=true --bk_shader_progress=<file>` and shows the file on its shader screen; kills the process on Stop | `shader_prepare.cpp` defines both flags and writes the progress file; the game builds its cache, then exits 0 |
+| Title update (GameInfo::title_update) | puts the update's files over `games/<id>/game`, keeps the originals, writes `games/<id>/addons.toml` | nothing: the game finds the updated files where it always looks |
+| DLC (GameInfo::dlc) | extracts each package to `games/<id>/addons/dlc/<dlc id>` and lists it in `addons.toml` | `addons.cpp` reads the list; the port mounts each folder as marketplace content |
 
 ## Shared files (`shared/`)
 
@@ -27,6 +30,11 @@ All of them use `bk_` as their setting prefix. Rename it to your project's `sett
 | `render_quality.cpp` | `bk_render_quality` | upscaler modes pick a whole number render scale from the resolution chosen in the launcher (Features::output_resolution), or the screen height for Your screen (Features::render_quality) |
 | `achievement_toast.cpp` | `bk_achievement_toasts`, `bk_achievement_sound`, `bk_achievement_volume` | the in game pop up and a chime made in code (Features::achievement_toasts) |
 | `achievements_export.cpp` | none | needed for the launcher's Achievements section to list anything |
+| `shader_prepare.cpp` | `bk_prepare_shaders`, `bk_shader_progress` | the progress writer for the shader screen (3.0). The cache building itself is the port's own: see the file's top |
+| `addons.cpp` | none (reads `addons.toml`) | the installed title update's version and the DLC folders, for ports with add-ons (3.0) |
+
+`shader_prepare.cpp` and `addons.cpp` are written to the contract but not yet used by a shipped port: check them against
+your runtime's cvar and content APIs when you add them.
 
 ## Examples from Sneak King (`sneak_king_examples/`)
 

@@ -57,11 +57,21 @@ void MainAction(App& app, const OtherProject& p) {
 
 }  // namespace
 
+void FocusProject(int index) {
+  ps.focus = std::max(0, index);
+  ps.button = 0;
+}
+
 void DrawProjects(App& app) {
   const Frame& f = F();
   Projects& pr = app.projects();
   const std::vector<OtherProject>& list = pr.list();
   const int n = int(list.size());
+  if (n == 0) {
+    app.OpenHome(-2);
+    return;
+  }
+  ps.focus = std::clamp(ps.focus, 0, n - 1);
   constexpr int kCols = 3;
   const float dt = std::min(0.1f, ImGui::GetIO().DeltaTime);
   const bool still = app.options().frames < 60;

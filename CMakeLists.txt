@@ -23,6 +23,8 @@ option(TRG_LAUNCHER_STANDALONE "Build the SDL2 + OpenGL 3 standalone window" ${_
 option(TRG_LAUNCHER_BUILD_DEMO "Build the demo launcher" ${_trg_top_level})
 option(TRG_LAUNCHER_2 "Build TRG Launcher 2.0 (trg::launcher2)" ${_trg_top_level})
 option(TRG_LAUNCHER2_BUILD_EXAMPLE "Build the 2.0 example (The Whopping Recompilation Collection's launcher)" ${_trg_top_level})
+option(TRG_LAUNCHER_3 "Build TRG Launcher 3.0 (trg::launcher3, one game; needs TRG_LAUNCHER_2)" ${_trg_top_level})
+option(TRG_LAUNCHER3_BUILD_EXAMPLE "Build the 3.0 example, its test build, the stand-in game and the add-on tests" ${_trg_top_level})
 option(TRG_LAUNCHER_FETCH_DEPS "Download Dear ImGui / SDL2 when the parent project does not provide them" ON)
 set(TRG_LAUNCHER_IMGUI_TARGET "" CACHE STRING "Existing Dear ImGui target to use (empty: `imgui` if it exists, else download)")
 set(TRG_LAUNCHER_IMGUI_DIR "" CACHE PATH "Dear ImGui source folder, for the SDL2/OpenGL3 backends of the standalone window")
@@ -154,4 +156,9 @@ endif()
 # --------------------------------------------------------- launcher 2.0 ---
 if(TRG_LAUNCHER_2 AND TRG_LAUNCHER_STANDALONE)
   add_subdirectory(launcher2)
+endif()
+
+# --------------------------------------------------------- launcher 3.0 ---
+if(TRG_LAUNCHER_3 AND TARGET trg_launcher2)
+  add_subdirectory(launcher3)
 endif()
