@@ -5,6 +5,9 @@
 //   Install   the step that copies the game's files from the player's copy
 //   Collection settings for the launcher itself
 //   Projects  Other TRG Projects (projects.h)
+// and, for Layout::kSingleGame (launcher3), the one game's page as Home:
+//   Setup     the game's own copy, then its title update and DLC (addons.h)
+//   Shaders   the game building its shaders before it is played (shaders.h)
 #pragma once
 
 #include <array>
@@ -27,14 +30,17 @@
 #include "game_settings.h"
 #include "games.h"
 #include "install.h"
+#include "install_parts.h"
 #include "projects.h"
 #include "saves.h"
+#include "shaders.h"
 #include "steam_shortcut.h"
 
 namespace trg::hub {
 
 struct AppOptions {
-  std::string view = "home";  // testing: home, hub:<n>, game:<n>:<section>, install:<n>, settings
+  // testing: home, hub:<n>, game:<n>:<section>, install:<n>, settings, projects, setup:<n>[:tu|dlc], shaders:<n>
+  std::string view = "home";
   int hover = -1;             // testing: start with this game focused on the home screen
   bool offline = false;       // no update checks or art downloads
   int frames = 45;            // testing: frames drawn before --screenshot saves
@@ -48,7 +54,7 @@ struct AppOptions {
 struct SettingsView {
   int section = 0;
   bool in_rows = false;
-  std::array<dash::RowsState, 12> rows;
+  std::array<dash::RowsState, 16> rows;
 };
 
 // One game's settings, jobs and screen state.
@@ -90,6 +96,17 @@ class App {
   void OpenInstall(int game);
   void OpenCollection();
   void OpenProjects();
+  // The single game layout's setup (also used by 2.0 for games with add-ons): the step `focus` is open.
+  void OpenSetup(int game, PickFor focus = PickFor::kGame);
+  // The shader screen; `start` starts building now.
+  void OpenShaders(int game, bool start);
+  void StartShaders(int game);
+  ShaderJob& shader_job() { return shader_job_; }
+  bool single() const { return Project().layout == Layout::kSingleGame; }
+  // Play when the shaders need building: the shader screen first (unless the player turned that off or chose
+  // Play anyway this time).
+  bool ShadersWanted(int game) const;
+  void SkipShadersThisTime(int game) { shaders_skipped_ = game; }
   static constexpr int kKingKong = 100;  // running_game() while King Kong Recompiled runs
   bool LaunchKingKong();
   Projects& projects() { return *projects_; }
@@ -140,7 +157,7 @@ class App {
   void PollSelfUpdate();
   void StartAddToSteam();
   void TickSteam();
-  enum class View { kHome, kHub, kSettings, kInstall, kCollection, kProjects };
+  enum class View { kHome, kHub, kSettings, kInstall, kCollection, kProjects, kSingleHome, kSetup, kShaders };
   bool Launch(const std::string& exe, const std::string& dir, const std::vector<std::string>& args,
               const std::string& title,
               int index);
@@ -166,6 +183,8 @@ class App {
   Texture discord_icon_, steam_icon_;
   std::shared_ptr<SteamState> steam_;
   bool self_update_tried_ = false;  // the startup install of the launcher's own update (once)
+  ShaderJob shader_job_;
+  int shaders_skipped_ = -1;  // Play anyway was chosen for this game (until the launcher closes)
   // The running game.
   void* process_ = nullptr;
   int running_game_ = -1;
@@ -180,10 +199,23 @@ void DrawHome(App& app);
 void FocusGameOnHome(int game);
 void FocusProjectsOnHome();
 void DrawProjects(App& app);  // projects_screen.cpp
+void FocusProject(int index);  // the project the Projects screen opens on
 void DrawHub(App& app, int game);
 void FocusHubPlay();
 void DrawGameSettings(App& app, int game);
-int FindGameSection(const char* name);  // -1 when there is no such section
+int FindGameSection(App& app, int game, const char* name);  // -1 when there is no such section
+// The single game layout (launcher3): Home, setup and shader screens (single_home.cpp, setup_screen.cpp,
+// shader_screen.cpp).
+void DrawSingleHome(App& app);
+void FocusSingleHomePlay();
+void DrawSetup(App& app, int game);
+void FocusSetup(App& app, int game, PickFor focus);
+PickFor SetupDropTarget(App& app, int game);  // what a file dropped on the setup screen is for
+void DrawShaders(App& app, int game);
+// The game page's cards (hub.cpp), also on the single game Home.
+void DrawAchievementsCard(App& app, int game, ImVec2 a, ImVec2 b);
+void DrawNewsCard(App& app, int game, ImVec2 a, ImVec2 b);
+void DrawSavesCard(App& app, int game, ImVec2 a, ImVec2 b);
 void DrawInstall(App& app, int game);
 void DrawCollection(App& app);
 

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TRG Launcher 3 - Concept C: Cinematic</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .corner { font: 600 15px Bahnschrift; letter-spacing: 3px; color: #a9b6c6; display: flex; gap: 12px; align-items: center; }
+  .corner b { background: #3fd17a; color: #04140b; padding: 3px 8px; border-radius: 5px; letter-spacing: 1px; }
+  .center { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+  .play { display: inline-flex; align-items: center; gap: 20px; height: 104px; padding: 0 90px 0 74px; border-radius: 60px; background: #fff; color: #090c11;
+    font: 700 38px "Segoe UI"; letter-spacing: 6px; box-shadow: 0 0 0 10px rgba(255,255,255,.12), 0 0 0 22px rgba(255,255,255,.05), 0 0 90px rgba(120,255,190,.45); }
+  .play .ico { width: 38px; height: 38px; }
+  .dock { display: flex; gap: 20px; }
+  .dk { width: 148px; height: 132px; border-radius: 18px; background: rgba(18,24,34,.62); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 17px; color: #d6dde6; }
+  .dk .ico { width: 38px; height: 38px; }
+  .dk.discord { background: rgba(88,101,242,.55); } .dk.steam { background: rgba(23,62,104,.7); }
+  .sheet { background: rgba(12,16,24,.78); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,.08); border-radius: 26px; box-shadow: 0 40px 120px rgba(0,0,0,.6); }
+  .tabs { display: flex; gap: 6px; font-size: 20px; border-bottom: 1px solid rgba(255,255,255,.08); padding: 0 40px; }
+  .tabs span { padding: 22px 22px 20px; color: #9aa6b6; border-bottom: 3px solid transparent; }
+  .tabs span.sel { color: #fff; border-color: #3fd17a; font-weight: 600; }
+  .row { display: flex; align-items: center; height: 82px; padding: 0 28px; border-radius: 12px; font-size: 22px; }
+  .row.f { background: rgba(255,255,255,.1); outline: 4px solid #fff; }
+  .sw { margin-left: auto; width: 64px; height: 34px; border-radius: 20px; background: rgba(255,255,255,.16); position: relative; }
+  .sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #9aa6b6; }
+  .sw.on { background: #3fd17a; } .sw.on::after { left: 34px; background: #fff; }
+  .sl { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 19px; }
+  .sl i { display: block; width: 260px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); position: relative; }
+  .sl i b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #3fd17a; }
+  .sl i b::after { content: ""; position: absolute; right: -11px; top: -8px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .vl { margin-left: auto; color: #fff; display: flex; gap: 22px; align-items: center; }
+  .vl::before { content: "‹"; color: #9aa6b6; font-size: 30px; } .vl::after { content: "›"; color: #9aa6b6; font-size: 30px; }
+  .ns { font: 700 12px "Segoe UI"; letter-spacing: 1px; color: #1d1405; background: #f2c66d; padding: 3px 8px; border-radius: 4px; margin-left: 12px; }
+  .dots { display: flex; gap: 12px; align-items: center; font-size: 16px; color: #9aa6b6; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .dots i.on { background: #3fd17a; } .dots i.cur { width: 38px; border-radius: 6px; background: #fff; }
+  .cells { display: grid; grid-template-columns: repeat(40, 1fr); gap: 6px; width: 1100px; }
+  .cells i { height: 30px; border-radius: 4px; background: rgba(255,255,255,.08); }
+  .cells i.on { background: linear-gradient(180deg, #7ff0ad, #2fb767); box-shadow: 0 0 12px rgba(63,209,122,.6); }
+  .cells i.now { background: #fff; }
+</style></head>
+<body>
+<canvas id="art"></canvas>
+
+<!-- HOME -->
+<div class="screen" id="home">
+  <div class="abs corner" style="left:60px;top:44px"><b>TRG</b> TEKRANTGAMING</div>
+  <div class="abs" style="right:60px;top:40px;font-size:20px;color:#c7d0dc;display:flex;gap:24px"><span>Version 1.4.2</span><span>2:04 AM</span></div>
+  <div class="abs center" style="top:110px"><div id="logoC"></div></div>
+  <div class="abs center" style="top:470px;font-size:21px;color:#d5dde7;gap:0">
+    <div style="display:flex;gap:14px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:#3fd17a;box-shadow:0 0 12px #3fd17a"></span>
+      Ready to play <span class="dim">·</span> Shaders prepared <span class="dim">·</span> 18 of 50 achievements</div></div>
+  <div class="abs center" style="top:548px"><div class="play" id="playC"></div></div>
+  <div class="abs center" style="top:790px"><div class="dock" id="dockC"></div></div>
+  <div class="abs center" style="top:954px;font-size:16px;color:#9aa6b6">More from TekRantGaming ▴ &nbsp;·&nbsp; 9 projects</div>
+  <div class="abs hints" style="right:60px;top:1022px;font-size:18px">
+    <div class="hint"><span class="g a">A</span>Play</div><div class="hint"><span class="g bump">LB</span><span class="g bump">RB</span>Dock</div><div class="hint"><span class="g b">B</span>Exit</div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="settings">
+  <div class="abs sheet" style="left:180px;top:80px;width:1560px;height:880px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:34px 48px 18px">
+      <div style="font:600 38px 'Segoe UI'">Settings</div><div class="dim" style="font-size:18px">Outpost Kaloki X Recompiled · 1.4.2</div></div>
+    <div class="tabs"><span>Display</span><span>Graphics</span><span class="sel">Controller</span><span>Keyboard and mouse</span><span>Audio</span><span>Achievements</span><span>Saves</span><span>Updates</span><span>About</span></div>
+    <div style="display:flex;gap:40px;padding:30px 40px">
+      <div style="flex:1">
+        <div class="row">Vibration<span class="sw on"></span></div>
+        <div class="row f">Camera sensitivity<span class="sl"><i><b style="width:62%"></b></i>62</span></div>
+        <div class="row">Invert look<span class="vl">Off</span></div>
+        <div class="row">Stick deadzone<span class="sl"><i><b style="width:18%"></b></i>18%</span></div>
+        <div class="row">Button prompts <span class="ns">NEXT START</span><span class="vl">Xbox</span></div>
+        <div class="row">Remap buttons<span class="vl" style="color:#9aa6b6">8 changed</span></div>
+      </div>
+      <div style="width:460px;background:rgba(255,255,255,.05);border-radius:18px;padding:32px;align-self:flex-start">
+        <div style="font:600 22px 'Segoe UI';margin-bottom:14px">Camera sensitivity</div>
+        <div style="font-size:18px;color:#c3cbd6;line-height:1.6">How fast the turret turns with the right stick. 50 is the Xbox 360 speed.</div>
+        <div style="margin-top:26px;height:150px;border-radius:12px;background:radial-gradient(circle at 50% 50%,rgba(63,209,122,.25),transparent 60%),rgba(0,0,0,.3);
+          display:flex;align-items:center;justify-content:center"><div style="width:110px;height:110px;border-radius:50%;border:3px solid rgba(255,255,255,.4);position:relative">
+          <div style="position:absolute;width:34px;height:34px;border-radius:50%;background:#fff;left:58px;top:26px;box-shadow:0 0 0 14px rgba(255,255,255,.12)"></div></div></div>
+        <div class="dim" style="margin-top:12px;font-size:15px;text-align:center">Move the right stick to try it</div>
+      </div>
+    </div>
+  </div>
+  <div class="abs hints" style="right:60px;top:1022px;font-size:18px">
+    <div class="hint"><span class="g a">A</span>Change</div><div class="hint"><span class="g x">X</span>Default</div>
+    <div class="hint"><span class="g bump">LB</span><span class="g bump">RB</span>Tab</div><div class="hint"><span class="g b">B</span>Close</div></div>
+</div>
+
+<!-- INSTALL -->
+<div class="screen" id="install">
+  <div class="abs corner" style="left:60px;top:44px"><b>TRG</b> TEKRANTGAMING</div>
+  <div class="abs sheet" style="left:390px;top:110px;width:1140px;height:820px;padding:56px 70px">
+    <div class="dots" style="margin-bottom:34px"><i class="cur"></i><i></i><i></i><i></i><span style="margin-left:10px">Step 1 of 4 · Your copy</span></div>
+    <div style="font:600 46px 'Segoe UI';margin-bottom:16px">Let's find your copy of the game</div>
+    <div style="font-size:20px;color:#c3cbd6;line-height:1.55;margin-bottom:36px">This port plays the original Xbox Live Arcade game, made from the package on your own console.
+      Nothing from the game comes with the launcher.</div>
+    <div style="border:2px dashed rgba(255,255,255,.18);border-radius:18px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+      background:rgba(255,255,255,.03)">
+      <div style="color:#3fd17a" id="dropC"></div>
+      <div style="font-size:22px">Drop the game package here</div>
+      <div style="display:flex;gap:16px"><span style="padding:12px 26px;border-radius:30px;background:rgba(255,255,255,.12);font-size:18px">Choose file</span>
+        <span style="padding:12px 26px;border-radius:30px;background:rgba(255,255,255,.06);font-size:18px;color:#c3cbd6">How do I get it?</span></div>
+    </div>
+    <div style="margin-top:30px;font:600 15px 'Segoe UI';letter-spacing:2px;color:#7f8b9b">FOUND ON THIS PC</div>
+    <div class="row f" style="margin-top:14px;background:rgba(63,209,122,.12)"><span id="fC" style="color:#3fd17a;margin-right:20px"></span>
+      <div>Outpost Kaloki X<div class="dim" style="font-size:15px;margin-top:2px">Downloads\000D0000 · 112 MB · the right game</div></div>
+      <span style="margin-left:auto;font-size:19px">Install ›</span></div>
+  </div>
+  <div class="abs hints" style="right:60px;top:1022px;font-size:18px"><div class="hint"><span class="g a">A</span>Install</div><div class="hint"><span class="g y">Y</span>Choose file</div><div class="hint"><span class="g b">B</span>Back</div></div>
+</div>
+
+<!-- SHADERS -->
+<div class="screen" id="shaders">
+  <div class="abs corner" style="left:60px;top:44px"><b>TRG</b> TEKRANTGAMING</div>
+  <div class="abs center" style="top:150px"><div id="logoC2"></div></div>
+  <div class="abs center" style="top:520px">
+    <div class="dots" style="margin-bottom:34px"><i class="on"></i><i class="on"></i><i class="cur"></i><i></i><span style="margin-left:10px">Step 3 of 4</span></div>
+    <div style="font:300 92px 'Segoe UI';line-height:1">69%</div>
+    <div style="font:600 30px 'Segoe UI';margin:18px 0 8px">Preparing shaders for your GPU</div>
+    <div style="font-size:19px;color:#aeb7c3;margin-bottom:34px">2,914 of 4,210 · about 40 seconds left · only once for each version</div>
+    <div class="cells" id="cellsC"></div>
+    <div style="font-size:18px;color:#c7d0dc;margin-top:44px;display:flex;gap:14px;align-items:center">
+      <span style="font:600 13px 'Segoe UI';color:#04140b;background:#9fe8b8;padding:4px 10px;border-radius:5px">TIP</span>
+      Hold Back and Start in game to come back to the launcher.</div>
+  </div>
+  <div class="abs hints" style="right:60px;top:1022px;font-size:18px">
+    <div class="hint" style="color:#8f9bab">Stopping is safe: it carries on at the next start</div><div class="hint"><span class="g b">B</span>Stop</div></div>
+</div>
+
+<!-- OTHER TRG PROJECTS (drawer over Home) -->
+<div class="screen" id="projects">
+  <div class="abs center" style="top:70px;opacity:.5"><div id="logoC3"></div></div>
+  <div class="abs sheet" style="left:0;right:0;top:330px;bottom:-30px;border-radius:30px 30px 0 0;padding:26px 60px">
+    <div style="width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 26px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px">
+      <div><div style="font:600 36px 'Segoe UI'">More from TekRantGaming</div><div class="dim" style="font-size:18px;margin-top:6px">Free PC ports and recompilations. Each needs your own copy of its game.</div></div>
+      <div style="display:flex;gap:16px">
+        <span style="display:flex;gap:12px;align-items:center;padding:14px 26px;border-radius:30px;background:#5865f2;font-size:19px" id="dC"></span>
+        <span style="display:flex;gap:12px;align-items:center;padding:14px 26px;border-radius:30px;background:rgba(255,255,255,.1);font-size:19px">github.com/TekRantGaming</span></div>
+    </div>
+    <div style="display:flex;gap:40px">
+      <div style="display:grid;grid-template-columns:repeat(3,330px);gap:20px" id="gridC"></div>
+      <div style="flex:1;background:rgba(255,255,255,.05);border-radius:18px;padding:32px">
+        <div style="font:600 28px 'Segoe UI'">King Kong Recompiled</div>
+        <div class="dim" style="font-size:16px;margin:8px 0 18px">github.com/TekRantGaming/king-kong-recompiled</div>
+        <div style="font-size:18px;color:#d2d9e3;line-height:1.6">Native PC port of Peter Jackson's King Kong (Xbox 360) via static recompilation.</div>
+        <div class="dim" style="font-size:16px;margin-top:16px">216 stars · Updated 23 Oct 2026 · Stable</div>
+        <div style="display:flex;gap:14px;margin-top:30px">
+          <span style="padding:16px 34px;border-radius:30px;background:#fff;color:#0a0d12;font:600 19px 'Segoe UI'">Download</span>
+          <span style="padding:16px 34px;border-radius:30px;background:rgba(255,255,255,.1);font:600 19px 'Segoe UI'">View on GitHub</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="abs hints" style="right:60px;top:1022px;font-size:18px">
+    <div class="hint"><span class="g a">A</span>Download</div><div class="hint"><span class="g y">Y</span>GitHub</div><div class="hint"><span class="g b">B</span>Close</div></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+  document.getElementById('logoC').innerHTML = logoHTML(1.15, 'center');
+  document.getElementById('logoC2').innerHTML = logoHTML(.9, 'center');
+  document.getElementById('logoC3').innerHTML = logoHTML(.7, 'center');
+  document.getElementById('playC').innerHTML = ICON.play + 'PLAY';
+  document.getElementById('dockC').innerHTML = [['gear', 'Settings'], ['trophy', 'Achievements'], ['save', 'Saves'], ['update', 'Updates'],
+    ['steam', 'Add to Steam', 'steam'], ['discord', 'Discord', 'discord'], ['grid', 'TRG Projects'], ['power', 'Exit']]
+    .map(d => `<div class="dk ${d[2] || ''}">${ICON[d[0]]}${d[1]}</div>`).join('');
+  document.getElementById('dropC').innerHTML = ICON.disc.replace('class="ico"', 'class="ico" style="width:56px;height:56px"');
+  document.getElementById('fC').innerHTML = ICON.check;
+  document.getElementById('dC').innerHTML = ICON.discord + 'Join our Discord';
+  document.getElementById('cellsC').innerHTML = Array.from({ length: 40 }, (_, i) => `<i class="${i < 27 ? 'on' : i === 27 ? 'now' : ''}"></i>`).join('');
+  document.getElementById('gridC').innerHTML = PROJECTS.map((p, i) => tileHTML(p, 'height:152px', i === 0 ? 'focus' : '')).join('');
+  window.onScreen = id => paintArt({
+    home: { planetX: .5, planetY: 1.18, sx: .82, sy: .2, planetR: .55, dark: .12, side: 'none' },
+    settings: { planetX: .5, planetY: 1.1, sx: .82, sy: .2, planetR: .55, dark: .35, blur: 14, side: 'none' },
+    install: { neutral: true, gx: .5, gy: .5 },
+    shaders: { planetX: .5, planetY: 1.25, sx: .82, sy: .2, planetR: .55, dark: .3, side: 'none' },
+    projects: { planetX: .5, planetY: 1.18, sx: .82, sy: .2, planetR: .55, dark: .3, side: 'none' },
+  }[id]);
+</script>
+</body></html>

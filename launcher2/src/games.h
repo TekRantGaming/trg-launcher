@@ -40,7 +40,8 @@ std::string SavesDir(const GameInfo& game);      // Documents/<id>
 std::string BackupsDir(const GameInfo& game);    // save-backups/<id>
 std::string CacheDir();                          // cache (art)
 
-GameState DetectState(const GameInfo& game);
+GameState DetectState(const GameInfo& game);  // kInstalled also needs the required add-ons (addons.h)
+bool BaseInstalled(const GameInfo& game);       // the files from the player's copy are in (default.xex)
 std::string InstalledVersion(const GameInfo& game);  // from update-files.txt; "" when unknown
 
 }  // namespace trg::hub

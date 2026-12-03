@@ -5,6 +5,7 @@
 
 #include <trg/xbox360.h>
 
+#include "addons.h"
 #include "package.h"
 
 namespace trg::hub {
@@ -24,11 +25,31 @@ trg::UpdaterConfig GameUpdaterConfig(const GameInfo& game) {
   c.program_name = game.exe;
   // Never written or deleted by an update: the game files from the player's copy, the settings the
   // launcher keeps for the game, logs and crash reports.
-  c.protected_paths = {"game", std::string(game.id) + ".toml", "logs", "fpe.log"};
+  // The add-ons and their list (addons.h) and the shader screen's progress file are the launcher's too.
+  c.protected_paths = {"game", std::string(game.id) + ".toml", "logs", "fpe.log", "addons", "addons.toml",
+                       "shader-progress.txt"};
   c.work_dir = LauncherDir() + "/cache/downloads/" + game.id;
   c.state_file = GameDir(game) + "/update-state.txt";
   return c;
 }
+
+namespace {
+
+// Puts a finished install in place of the game's files, then the kept title update back over them (addons.h).
+std::string SwapInGameFiles(trg::Task& task, const GameInfo& game, const std::string& staging,
+                            const std::string& out_dir) {
+  std::error_code ec;
+  ForgetTitleUpdateChanges(game);
+  fs::remove_all(fs::u8path(out_dir), ec);
+  fs::rename(fs::u8path(staging), fs::u8path(out_dir), ec);
+  if (ec) return "The files were copied, but the game folder could not be finished: " + ec.message();
+  const std::string err = ReapplyTitleUpdate(task, game);
+  if (!err.empty()) return "The game is installed, but its title update could not be put back on: " + err;
+  WriteAddonsManifest(game);
+  return std::string();
+}
+
+}  // namespace
 
 std::string DescribeTitleId(uint32_t title_id, InstallSource source) {
   const bool disc = source == InstallSource::kDisc;
@@ -96,7 +117,7 @@ void StartDiscInstall(const GameInfo& game, const std::string& image, GameJobs& 
   const std::string out_dir = GameDataDir(game);
   const uint32_t want = game.title_id;
   const std::string title = game.title;
-  jobs.task.Start("Checking the disc image", [image, out_dir, want, title](trg::Task& task) -> std::string {
+  jobs.task.Start("Checking the disc image", [image, out_dir, want, title, game](trg::Task& task) -> std::string {
     const uint32_t got = trg::ReadXbox360TitleId(image);
     if (got == 0) {
       return "That file is not an Xbox 360 disc image. Choose the .iso file you made from your " + title + " disc.";
@@ -118,10 +139,7 @@ void StartDiscInstall(const GameInfo& game, const std::string& image, GameJobs& 
       fs::remove_all(fs::u8path(staging), ec);
       return "The disc image was read, but default.xex was not on it. The image may be damaged.";
     }
-    fs::remove_all(fs::u8path(out_dir), ec);
-    fs::rename(fs::u8path(staging), fs::u8path(out_dir), ec);
-    if (ec) return "The files were copied, but the game folder could not be finished: " + ec.message();
-    return std::string();
+    return SwapInGameFiles(task, game, staging, out_dir);
   });
 }
 
@@ -134,7 +152,7 @@ void StartPackageInstall(const GameInfo& game, const std::string& path, GameJobs
   const std::string out_dir = GameDataDir(game);
   const uint32_t want = game.title_id;
   const std::string title = game.title;
-  jobs.task.Start("Looking at your copy of the game", [path, out_dir, want, title](trg::Task& task) -> std::string {
+  jobs.task.Start("Looking at your copy of the game", [path, out_dir, want, title, game](trg::Task& task) -> std::string {
     const GameSource source = FindGameSource(path, want);
     if (source.title_id == 0) {
       return "No Xbox 360 game package was found there. Choose the " + title +
@@ -156,11 +174,47 @@ void StartPackageInstall(const GameInfo& game, const std::string& path, GameJobs
       fs::remove_all(fs::u8path(staging), ec);
       return "The package was read, but default.xex was not in it. The package may be damaged.";
     }
-    fs::remove_all(fs::u8path(out_dir), ec);
-    fs::rename(fs::u8path(staging), fs::u8path(out_dir), ec);
-    if (ec) return "The files were copied, but the game folder could not be finished: " + ec.message();
-    return std::string();
+    return SwapInGameFiles(task, game, staging, out_dir);
   });
+}
+
+namespace {
+
+void StartAddonJob(GameJobs& jobs, GameJobs::Kind kind, std::string label, std::string done,
+                   trg::Task::Job job) {
+  if (jobs.task.running()) return;
+  jobs.kind = kind;
+  jobs.message.clear();
+  jobs.message_is_error = false;
+  jobs.done_message = std::move(done);
+  jobs.dlc_installed.clear();
+  jobs.task.Start(std::move(label), std::move(job));
+}
+
+}  // namespace
+
+void StartTitleUpdateInstall(const GameInfo& game, const std::string& path, GameJobs& jobs) {
+  const std::string name = game.title_update.name ? game.title_update.name : "The title update";
+  StartAddonJob(jobs, GameJobs::Kind::kTitleUpdate, "Looking at your title update",
+                name + " is installed.", [game, path](trg::Task& task) { return InstallTitleUpdate(task, game, path); });
+}
+
+void StartDlcInstall(const GameInfo& game, const std::string& path, GameJobs& jobs) {
+  StartAddonJob(jobs, GameJobs::Kind::kDlc, "Looking for downloadable content", "",
+                [game, path, &jobs](trg::Task& task) { return InstallDlc(task, game, path, &jobs.dlc_installed); });
+}
+
+void StartRemoveTitleUpdate(const GameInfo& game, GameJobs& jobs) {
+  StartAddonJob(jobs, GameJobs::Kind::kRemoveAddon, "Taking the title update off",
+                "The title update is off. The game's own files are back.",
+                [game](trg::Task& task) { return RemoveTitleUpdate(task, game); });
+}
+
+void StartRemoveDlc(const GameInfo& game, const DlcInfo& dlc, GameJobs& jobs) {
+  const DlcInfo copy = dlc;
+  StartAddonJob(jobs, GameJobs::Kind::kRemoveAddon, std::string("Removing ") + dlc.name,
+                std::string(dlc.name) + " is removed.",
+                [game, copy](trg::Task& task) { return RemoveDlc(task, game, copy); });
 }
 
 bool PollJobs(const GameInfo& game, GameJobs& jobs) {
@@ -195,8 +249,21 @@ bool PollJobs(const GameInfo& game, GameJobs& jobs) {
       jobs.update_found = jobs.check.found ? jobs.check.found->version : std::string();
       break;
     case GameJobs::Kind::kInstall:
-      jobs.message = std::string("Installed. Your copy of ") + game.title + " is ready to play.";
+      jobs.message = RequiredAddonsMissing(game)
+                         ? std::string("Installed. Next, the add-ons the port needs.")
+                         : std::string("Installed. Your copy of ") + game.title + " is ready to play.";
       break;
+    case GameJobs::Kind::kTitleUpdate:
+    case GameJobs::Kind::kRemoveAddon:
+      jobs.message = jobs.done_message;
+      break;
+    case GameJobs::Kind::kDlc: {
+      std::string list;
+      for (size_t i = 0; i < jobs.dlc_installed.size(); ++i)
+        list += (i == 0 ? "" : i + 1 == jobs.dlc_installed.size() ? " and " : ", ") + jobs.dlc_installed[i];
+      jobs.message = list + (jobs.dlc_installed.size() == 1 ? " is installed." : " are installed.");
+      break;
+    }
     default:
       break;
   }

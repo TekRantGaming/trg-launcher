@@ -8,7 +8,8 @@
 // --press a,down,rb... presses controller buttons one after another first.
 // --release-server <url> asks that server for releases instead of GitHub
 // (tools/fake_github.py), --test-download <n> downloads or updates game n and
-// writes the result to download-test.txt.
+// writes the result to download-test.txt. --drop <file> acts as if the file were dropped on the window once the
+// launcher has started (on the setup screen: installs it for the open step).
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -163,7 +164,7 @@ int Run(const ProjectConfig& config, int argc, char** argv) {
   trg::hub::AppOptions options;
   if (!g_project.release_server_env.empty())
     if (const char* server = std::getenv(g_project.release_server_env.c_str())) trg::hub::g_release_server = server;
-  std::string screenshot;
+  std::string screenshot, drop;
   std::vector<trg::hub::dash::Btn> presses;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
@@ -184,6 +185,7 @@ int Run(const ProjectConfig& config, int argc, char** argv) {
       }
     }
     else if (a == "--frames" && i + 1 < argc) options.frames = std::atoi(argv[++i]);
+    else if (a == "--drop" && i + 1 < argc) drop = argv[++i];
     else if (a == "--test-play" && i + 1 < argc) {
       options.test_play = std::atoi(argv[++i]);
       options.offline = true;
@@ -249,6 +251,7 @@ int Run(const ProjectConfig& config, int argc, char** argv) {
   if (screenshot.empty()) trg::hub::sound::Init();  // no sounds from hidden test windows
   trg::hub::App app(options, &Upload, win);
   app.Start();
+  if (!drop.empty()) app.DropFile(drop);
 
   bool quit = false;
   int frame = 0;

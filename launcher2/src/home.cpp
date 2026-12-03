@@ -66,7 +66,10 @@ std::string Badge(App& app, int i) {
   GameUi& gu = app.game_ui(i);
   if (gu.jobs.task.running()) {
     switch (gu.jobs.kind) {
-      case GameJobs::Kind::kInstall: return "Installing" + Percent(gu.jobs.task.fraction());
+      case GameJobs::Kind::kInstall:
+      case GameJobs::Kind::kTitleUpdate:
+      case GameJobs::Kind::kDlc: return "Installing" + Percent(gu.jobs.task.fraction());
+      case GameJobs::Kind::kRemoveAddon: return "Removing";
       case GameJobs::Kind::kUpdateCheck: return "Checking";
       default: return "Downloading" + Percent(gu.jobs.task.fraction());
     }
@@ -75,6 +78,7 @@ std::string Badge(App& app, int i) {
   switch (app.state(i)) {
     case GameState::kNotDownloaded: return "Not installed";
     case GameState::kDownloaded:
+      if (BaseInstalled(Games()[i])) return "Needs add-ons";  // a required title update or DLC (addons.h)
       return Games()[i].source == InstallSource::kDisc ? "Needs your disc" : "Needs your copy";
     default: return "";
   }

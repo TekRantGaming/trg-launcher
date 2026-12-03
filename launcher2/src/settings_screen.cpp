@@ -20,7 +20,9 @@
 
 #include <trg/platform.h>
 
+#include "addons.h"
 #include "app.h"
+#include "shaders.h"
 #include "sounds.h"
 
 namespace trg::hub {
@@ -71,8 +73,11 @@ bool SettingsScreen(SettingsView& v, const std::vector<std::string>& crumbs, con
   TopBar(crumbs);
 
   // Sections.
+  // Sections 54 units apart, closer when there are many (the single game layout has up to 12), so the list always
+  // ends above the hints.
+  const float step = std::min(54.0f, (f.size.y / f.s - 96 - 64) / float(std::max(n, 1)));
   for (int i = 0; i < n; ++i) {
-    const ImVec2 a(f.X(48), f.Y(96 + i * 54.0f)), b(f.X(48 + 280), f.Y(96 + i * 54.0f + 48));
+    const ImVec2 a(f.X(48), f.Y(96 + i * step)), b(f.X(48 + 280), f.Y(96 + i * step + step - 6));
     const bool sel = i == v.section;
     const bool hover = Hover(a, b);
     if (sel)
@@ -236,6 +241,138 @@ int RenderScaleFor(const std::string& mode, int output_height) {
 }
 
 // --------------------------------------------------------- game sections ---
+// A toggle kept in the launcher's own settings (for the Launcher section, which sits among a game's settings in the
+// single game layout).
+bool LauncherToggle(App& app, Rows& r, const std::string& label, const std::string& help, const char* key, bool def) {
+  trg::SettingsStore& ls = app.launcher_settings();
+  bool v = ls.GetBool(key, def);
+  if (!r.ToggleValue(label, help, v, def)) return false;
+  ls.SetBool(key, v);
+  ls.Save();
+  return true;
+}
+
+// The launcher's own options (Settings on the collection's Home, the Launcher section in the single game layout).
+void LauncherGeneralRows(App& app, Rows& r, bool single) {
+  LauncherToggle(app, r, single ? "Install game updates by themselves" : "Install game updates by themselves",
+                 single ? "New versions of the port download and install when the launcher starts."
+                        : "New versions of the games download and install when the launcher starts.",
+                 "auto_update", true);
+  LauncherToggle(app, r, "Install launcher updates by themselves", "A new version of this launcher downloads when it "
+                 "starts, then it restarts into it.", "update_check", true);
+  if (LauncherToggle(app, r, "Interface sounds", "Soft sounds as you move around the launcher.", "ui_sounds", true))
+    sound::SetEnabled(app.launcher_settings().GetBool("ui_sounds", true));
+  if (LauncherToggle(app, r, "Fullscreen", "The launcher fills the screen. F11 switches at any time.", "fullscreen",
+                     true)) {
+    const bool want = app.launcher_settings().GetBool("fullscreen", true);
+    if (want != IsFullscreen(app.window())) SetFullscreen(app.window(), want);
+  }
+}
+
+void LauncherUpdateRows(App& app, Rows& r) {
+  trg::UpdatesState& up = app.self_updates();
+  const trg::UpdaterConfig& cfg = app.self_updater();
+  // The launcher's own updates (the TRG updater's state, kept by App::PollSelfUpdate).
+  r.Info("Launcher version", Project().version);
+  if (up.task.running()) {
+    r.Progress(up.task.label(), up.task.fraction());
+  } else if (up.restart_ready) {
+    if (r.Button("Restart now", "Starts the new version of the launcher.")) {
+      if (trg::RestartProgram()) app.Quit();
+      else up.message = "Could not restart by itself. Close the launcher and start it again.";
+    }
+  } else if (trg::UpdateWaiting(up)) {
+    const trg::Release rel = *up.check.found;
+    if (r.Button("Install version " + rel.version, "Downloads the new launcher and puts it in place. Your games, "
+                 "saves and settings stay as they are.")) {
+      up.installing = true;
+      up.message.clear();
+      trg::InstallReport* out = &up.report;
+      const trg::UpdaterConfig c = cfg;
+      up.task.Start("Downloading version " + rel.version,
+                    [c, rel, out](trg::Task& t) { return trg::InstallUpdate(t, c, rel, out); });
+    }
+  } else if (r.Button("Check for launcher updates", "Looks for a new version of the launcher now.")) {
+    trg::StartUpdateCheck(up, cfg, "stable");
+  }
+  if (!up.message.empty()) r.Paragraph(up.message);
+}
+
+// Shaders (GameInfo::prepares_shaders): the shader screen's results, and building them again.
+void ShaderRows(App& app, int g, Rows& r) {
+  const GameInfo& game = Games()[g];
+  trg::SettingsStore& ls = app.launcher_settings();
+  const bool ready = ShadersReady(ls, game);
+  const long long count = ShaderCount(ls, game);
+  r.Paragraph("The game builds its shaders before you play, so it never pauses to build an effect the first time it "
+              "appears. This happens once for each version of the port and its title update.");
+  r.Info("Shaders", ready ? (count > 0 ? std::to_string(count) + " ready" : std::string("Ready")) : "Not prepared yet");
+  r.Info("Built for", ShaderStamp(game));
+  LauncherToggle(app, r, "Prepare before playing", "Play shows the shader screen first when they need building. Off: "
+                 "the game builds them as you play (it may pause now and then).", "shaders_before_play", true);
+  if (app.state(g) == GameState::kInstalled &&
+      r.Button(ready ? "Rebuild shaders" : "Prepare shaders now",
+               ready ? "Builds every shader again. Use it if the game shows wrong effects after a driver update."
+                     : "Builds the shaders now.",
+               ready ? "Rebuild" : "Start")) {
+    ForgetShaders(ls, game);
+    app.OpenShaders(g, true);
+  }
+}
+
+// Add-ons (GameInfo::title_update, GameInfo::dlc): what is installed, adding and removing them.
+void AddonRows(App& app, int g, Rows& r) {
+  const GameInfo& game = Games()[g];
+  GameUi& gu = app.game_ui(g);
+  const bool busy = gu.jobs.task.running();
+  if (busy) r.Progress(gu.jobs.task.label(), gu.jobs.task.fraction());
+  if (!gu.jobs.message.empty() && !busy && gu.jobs.message_is_error) r.Paragraph(gu.jobs.message, false);
+  if (HasTitleUpdateStep(game)) {
+    r.Heading("TITLE UPDATE");
+    std::string version;
+    const bool on = TitleUpdateInstalled(game, &version);
+    const TitleUpdateInfo& tu = game.title_update;
+    r.Info(tu.name, on ? "Installed, version " + version : tu.required ? std::string("Needed") : "Not installed");
+    if (tu.note) r.Paragraph(tu.note);
+    if (r.Button(on ? "Install it again" : "Install the title update",
+                 "Your title update package (from your console's 000B0000 folder), or a folder holding it.",
+                 on ? "Choose" : "Install") && !busy)
+      app.OpenSetup(g, PickFor::kTitleUpdate);
+    if (on && !tu.required &&
+        r.Button("Take the title update off", "Puts the game's own files back. You can install it again later.") &&
+        !busy) {
+      GameJobs* jobs = &gu.jobs;
+      const GameInfo* gi = &game;
+      Confirm("Take the title update off?", "The game's own files go back in place.", "Take it off",
+              [jobs, gi] { StartRemoveTitleUpdate(*gi, *jobs); });
+    }
+  }
+  if (!game.dlc.empty()) {
+    r.Heading("DOWNLOADABLE CONTENT");
+    for (const DlcInfo& d : game.dlc) {
+      const bool in = DlcInstalled(game, d);
+      const std::string help = (d.description ? std::string(d.description) + " " : std::string()) +
+                               (in ? "A removes it from this PC (your package stays where it is)."
+                                   : d.required ? "The port needs this one." : "Optional.");
+      if (r.Button(d.name, help, in ? "Installed" : d.required ? "Needed" : "Not installed") && !busy) {
+        if (in) {
+          GameJobs* jobs = &gu.jobs;
+          const GameInfo* gi = &game;
+          const DlcInfo* dl = &d;
+          Confirm("Remove " + std::string(d.name) + "?", "It is deleted from this PC. You can install it again "
+                  "from your package.", "Remove", [jobs, gi, dl] { StartRemoveDlc(*gi, *dl, *jobs); });
+        } else {
+          app.OpenSetup(g, PickFor::kDlc);
+        }
+      }
+    }
+    if (r.Button("Add downloadable content", "Your DLC packages (from your console's 00000002 folder), or the folder "
+                 "holding them. Every one the port uses is installed.", "Choose") && !busy)
+      app.OpenSetup(g, PickFor::kDlc);
+  }
+  r.Info("Add-ons folder", AddonsDir(game));
+}
+
 std::vector<Section> GameSections(App& app, int g) {
   trg::SettingsStore& st = *app.game_ui(g).settings;
   std::vector<Section> s;
@@ -438,6 +575,9 @@ std::vector<Section> GameSections(App& app, int g) {
     for (size_t i = 0; i < ach.cards.size(); ++i) r.Achievement(ach.icons[i], ach.cards[i]);
   }});
 
+  if (Games()[g].prepares_shaders) s.push_back({"Shaders", [&app, g](Rows& r) { ShaderRows(app, g, r); }});
+  if (HasAddonSteps(Games()[g])) s.push_back({"Add-ons", [&app, g](Rows& r) { AddonRows(app, g, r); }});
+
   s.push_back({"Saves and install", [&app, g](Rows& r) {
     const GameInfo& game = Games()[g];
     GameUi& gu = app.game_ui(g);
@@ -504,6 +644,15 @@ std::vector<Section> GameSections(App& app, int g) {
     r.Info("Releases from", Project().repo);
   }});
 
+  if (Project().layout == Layout::kSingleGame) {
+    s.push_back({"Launcher", [&app](Rows& r) {
+      LauncherGeneralRows(app, r, true);
+      LauncherUpdateRows(app, r);
+      if (r.Button("Open the launcher folder", "Where the game, its add-ons, backups and cached art are kept."))
+        trg::OpenInFileManager(LauncherDir());
+    }});
+  }
+
   s.push_back({"About", [&app, g](Rows& r) {
     const GameInfo& game = Games()[g];
     char id[16];
@@ -518,6 +667,17 @@ std::vector<Section> GameSections(App& app, int g) {
     r.Info("SHA1", game.copy_sha1);
     r.Info("MD5", game.copy_md5);
     r.Info("CRC32", game.copy_crc32);
+    if (HasTitleUpdateStep(game)) {
+      const TitleUpdateInfo& tu = game.title_update;
+      r.Info("Title update", std::string(tu.name) + (tu.version ? std::string(", version ") + tu.version : ""));
+      if (tu.copy_name) r.Info("Tested update", std::string(tu.copy_name) + (tu.copy_size ? ", " + std::string(tu.copy_size) : ""));
+      if (tu.copy_sha1) r.Info("Update SHA1", tu.copy_sha1);
+    }
+    if (Project().layout == Layout::kSingleGame) {
+      if (!Project().about.empty()) r.Paragraph(Project().about);
+      r.Info("Launcher", Project().version);
+      r.Info("Game art", "SteamGridDB");
+    }
     r.Info("Settings file", GameSettingsPath(game));
     if (r.Button("Reset all settings", "Puts every setting of this game back to how it started.")) {
       trg::SettingsStore* store = app.game_ui(g).settings.get();
@@ -531,18 +691,12 @@ std::vector<Section> GameSections(App& app, int g) {
   return s;
 }
 
-const char* kGameSectionNames[] = {"Display",      "Graphics",          "Controller", "Keyboard and mouse", "Audio",
-                                   "Achievements", "Saves and install", "Updates",    "About"};
-
 }  // namespace
 
-int FindGameSection(const char* name) {
-  int index = 0;
-  for (const char* s : kGameSectionNames) {
-    if (std::string_view(s) == "Controller" && !Project().features.controller_options) continue;  // not shown
-    if (std::string(s) == name) return index;
-    ++index;
-  }
+int FindGameSection(App& app, int g, const char* name) {
+  const std::vector<Section> sections = GameSections(app, g);
+  for (size_t i = 0; i < sections.size(); ++i)
+    if (std::string_view(sections[i].name) == name) return int(i);
   return -1;
 }
 
@@ -556,47 +710,9 @@ void DrawGameSettings(App& app, int g) {
 
 // ---------------------------------------------------- collection screen ---
 void DrawCollection(App& app) {
-  trg::UpdatesState& up = app.self_updates();
-  const trg::UpdaterConfig& cfg = app.self_updater();
   std::vector<Section> s;
-  s.push_back({"General", [&app](Rows& r) {
-    r.Toggle("Install game updates by themselves", "New versions of the games download and install when the "
-             "launcher starts.", "auto_update", true);
-    r.Toggle("Install launcher updates by themselves", "A new version of this launcher downloads when it starts, "
-             "then it restarts into it.", "update_check", true);
-    if (r.Toggle("Interface sounds", "Soft sounds as you move around the launcher.", "ui_sounds", true))
-      sound::SetEnabled(app.launcher_settings().GetBool("ui_sounds", true));
-    if (r.Toggle("Fullscreen", "The launcher fills the screen. F11 switches at any time.", "fullscreen", true)) {
-      const bool want = app.launcher_settings().GetBool("fullscreen", true);
-      if (want != IsFullscreen(app.window())) SetFullscreen(app.window(), want);
-    }
-  }});
-  s.push_back({"Updates", [&app, &up, &cfg](Rows& r) {
-    // The launcher's own updates (the TRG updater's state, kept by App::PollSelfUpdate).
-    r.Info("Version", Project().version);
-    if (up.task.running()) {
-      r.Progress(up.task.label(), up.task.fraction());
-    } else if (up.restart_ready) {
-      if (r.Button("Restart now", "Starts the new version of the launcher.")) {
-        if (trg::RestartProgram()) app.Quit();
-        else up.message = "Could not restart by itself. Close the launcher and start it again.";
-      }
-    } else if (trg::UpdateWaiting(up)) {
-      const trg::Release rel = *up.check.found;
-      if (r.Button("Install version " + rel.version, "Downloads the new launcher and puts it in place. Your games, "
-                   "saves and settings stay as they are.")) {
-        up.installing = true;
-        up.message.clear();
-        trg::InstallReport* out = &up.report;
-        const trg::UpdaterConfig c = cfg;
-        up.task.Start("Downloading version " + rel.version,
-                      [c, rel, out](trg::Task& t) { return trg::InstallUpdate(t, c, rel, out); });
-      }
-    } else if (r.Button("Check for updates", "Looks for a new version of the launcher now.")) {
-      trg::StartUpdateCheck(up, cfg, "stable");
-    }
-    if (!up.message.empty()) r.Paragraph(up.message);
-  }});
+  s.push_back({"General", [&app](Rows& r) { LauncherGeneralRows(app, r, false); }});
+  s.push_back({"Updates", [&app](Rows& r) { LauncherUpdateRows(app, r); }});
   s.push_back({"About", [](Rows& r) {
     if (!Project().about.empty()) r.Paragraph(Project().about);
     r.Info("Version", Project().version);
