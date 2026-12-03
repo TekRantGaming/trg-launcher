@@ -9,8 +9,10 @@
 //       the shaders (GameInfo::prepares_shaders), printing "progress <0..1> <text>" lines as it goes. A file that is
 //       wrong is reported as "wrong-input <id> <reason>". Already set up for this version with the same files:
 //       "progress 1 Already built". Exits 0 when the game is ready to play.
-//   --play [game arguments]
-//       Starts the first game at once with the arguments Play gives it (and the player's own after them), waits
+//       A collection whose games come from several discs names each program folder's files: --game.<folder>=,
+//       --update.<folder>=, --dlc.<folder>= (a folder given nothing and not set up before is left as it is).
+//   --play [--game-id=<id>] [game arguments]
+//       Starts the game (the first unless --game-id names one) at once with the arguments Play gives it (and the player's own after them), waits
 //       for it and returns its exit code, so RecompLauncher sees how the game ended.
 //
 // Everything goes in RECOMPLAUNCHER_DATA (games.cpp, LauncherDir), and nothing updates itself (app.cpp).
@@ -140,35 +142,26 @@ int PrepareShadersIfNeeded(TextFileSettings& launcher, const GameInfo& game, dou
   return 0;
 }
 
-int RunPrepare(int argc, char** argv) {
-  const GameInfo& game = Games().front();
+namespace {
+
+// What --prepare was given for one program folder.
+struct FolderFiles {
+  const GameInfo* game = nullptr;  // the first game of the folder (they share its install, add-ons and shaders)
+  std::string game_input = "game", update_input = "update";  // the input names a wrong file is reported under
   std::string game_file, update_file;
   std::vector<std::string> dlc_files;
-  for (int i = 1; i < argc; ++i) {
-    const std::string a = argv[i];
-    if (std::string v = Value(a, "game"); !v.empty()) game_file = v;
-    if (std::string v = Value(a, "update"); !v.empty()) update_file = v;
-    if (a.rfind("--dlc", 0) == 0 && a.find('=') != std::string::npos) dlc_files.push_back(a.substr(a.find('=') + 1));
-  }
-  TextFileSettings launcher(LauncherDir() + "/" + Project().id + ".txt");
-  const std::string stamp_key = std::string("recomplauncher_setup_") + game.id;
+};
+
+// Sets up one program folder: its game, title update, DLC and shaders, reported between `from` and `to`. 0 when it
+// is ready to play.
+int PrepareFolder(TextFileSettings& launcher, FolderFiles f, double from, double to) {
+  const GameInfo& game = *f.game;
+  auto at = [&](double x) { return from + (to - from) * x; };
+  const std::string stamp_key = "recomplauncher_setup_" + FolderOf(game);
   // keeps_copy: a run after an update comes without the player's copy (the game is already in), so it counts as
   // the copy that was given last time.
-  if (game_file.empty()) game_file = launcher.Get(stamp_key + "_game");
-  const std::string stamp = SetupStamp(game_file, update_file, dlc_files);
-  // The file recomplauncher.json's prepare.done names: there only while the game is set up.
-  const fs::path done_file = fs::u8path(LauncherDir() + "/" + Project().id + ".prepared");
-  auto write_done = [&] {
-    std::FILE* f = nullptr;
-#if defined(_WIN32)
-    _wfopen_s(&f, done_file.wstring().c_str(), L"wb");
-#else
-    f = std::fopen(done_file.c_str(), "wb");
-#endif
-    if (!f) return;
-    std::fprintf(f, "%s\n", stamp.c_str());
-    std::fclose(f);
-  };
+  if (f.game_file.empty()) f.game_file = launcher.Get(stamp_key + "_game");
+  const std::string stamp = SetupStamp(f.game_file, f.update_file, f.dlc_files);
 
   // A setup cut off last time (RecompLauncher ends the whole process tree) is finished or undone first.
   if (const std::string recovered = RecoverAddons(game); !recovered.empty()) std::printf("%s\n", recovered.c_str());
@@ -176,75 +169,151 @@ int RunPrepare(int argc, char** argv) {
   const bool ready = DetectState(game) == GameState::kInstalled &&
                      (!game.prepares_shaders || ShadersReady(launcher, game));
   if (ready && launcher.Get(stamp_key) == stamp) {
-    write_done();
-    Progress(1, "Already built");
+    Progress(at(1), std::string(game.title) + ": already built");
     return 0;
   }
   launcher.Set(stamp_key, "");  // written again only when everything below finished
   launcher.Save();
-  std::error_code ec;
-  fs::remove(done_file, ec);
 
   GameJobs jobs;
   // 1. The game, from the player's package (kept as it is when the same copy is already in).
-  if (!game_file.empty() && (!BaseInstalled(game) || launcher.Get(stamp_key + "_game") != game_file)) {
-    Progress(0.02, "Copying the game's files from your package");
-    StartPackageInstall(game, game_file, jobs);
-    if (std::string err = RunJob(jobs, 0.02, 0.35); !err.empty()) return WrongInput("game", err);
-    launcher.Set(stamp_key + "_game", game_file);
+  if (!f.game_file.empty() && (!BaseInstalled(game) || launcher.Get(stamp_key + "_game") != f.game_file)) {
+    Progress(at(0.02), "Copying the game's files from your package");
+    StartPackageInstall(game, f.game_file, jobs);
+    if (std::string err = RunJob(jobs, at(0.02), at(0.35)); !err.empty()) return WrongInput(f.game_input.c_str(), err);
+    launcher.Set(stamp_key + "_game", f.game_file);
     launcher.Save();
   }
-  if (!BaseInstalled(game)) return WrongInput("game", std::string("Choose your ") + game.title + " package.");
+  if (!BaseInstalled(game))
+    return WrongInput(f.game_input.c_str(), std::string("Choose your ") + game.title + " package.");
 
   // 2. The title update.
   if (HasTitleUpdateStep(game)) {
     std::string have;
     const bool installed = TitleUpdateInstalled(game, &have);
     const bool right = installed && (!game.title_update.version || have == game.title_update.version);
-    if (!update_file.empty() && (!right || launcher.Get(stamp_key + "_update") != update_file)) {
-      Progress(0.36, "Adding the title update");
-      StartTitleUpdateInstall(game, update_file, jobs);
-      if (std::string err = RunJob(jobs, 0.36, 0.45); !err.empty()) return WrongInput("update", err);
-      launcher.Set(stamp_key + "_update", update_file);
+    if (!f.update_file.empty() && (!right || launcher.Get(stamp_key + "_update") != f.update_file)) {
+      Progress(at(0.36), "Adding the title update");
+      StartTitleUpdateInstall(game, f.update_file, jobs);
+      if (std::string err = RunJob(jobs, at(0.36), at(0.45)); !err.empty())
+        return WrongInput(f.update_input.c_str(), err);
+      launcher.Set(stamp_key + "_update", f.update_file);
       launcher.Save();
     } else if (!right && game.title_update.required) {
-      return WrongInput("update", std::string(game.title) + " needs its " +
-                                      (game.title_update.name ? game.title_update.name : "title update") + ".");
+      return WrongInput(f.update_input.c_str(), std::string(game.title) + " needs its " +
+                                                    (game.title_update.name ? game.title_update.name : "title update") +
+                                                    ".");
     }
   }
 
   // 3. DLC: each pack given goes in; one installed before and not given now comes out.
   std::set<std::string> wanted;
-  for (size_t i = 0; i < dlc_files.size(); ++i) {
-    const PackageInfo info = ReadPackageInfo(dlc_files[i]);
-    const DlcInfo* d = info.ok ? MatchDlcPackage(game, dlc_files[i], info.display_name) : nullptr;
+  for (size_t i = 0; i < f.dlc_files.size(); ++i) {
+    const PackageInfo info = ReadPackageInfo(f.dlc_files[i]);
+    const DlcInfo* d = info.ok ? MatchDlcPackage(game, f.dlc_files[i], info.display_name) : nullptr;
     const std::string input = "dlc" + std::to_string(i + 1);
     if (!d) return WrongInput(input.c_str(), "That is not one of " + std::string(game.title) + "'s DLC packs.");
     wanted.insert(d->id);
     if (DlcInstalled(game, *d)) continue;
-    Progress(0.46, std::string("Adding ") + d->name);
-    StartDlcInstall(game, dlc_files[i], jobs);
-    if (std::string err = RunJob(jobs, 0.46, 0.55); !err.empty()) return WrongInput(input.c_str(), err);
+    Progress(at(0.46), std::string("Adding ") + d->name);
+    StartDlcInstall(game, f.dlc_files[i], jobs);
+    if (std::string err = RunJob(jobs, at(0.46), at(0.55)); !err.empty()) return WrongInput(input.c_str(), err);
   }
   for (const DlcInfo& d : game.dlc) {
     if (wanted.count(d.id) || !DlcInstalled(game, d)) continue;
-    Progress(0.56, std::string("Taking out ") + d.name);
+    Progress(at(0.56), std::string("Taking out ") + d.name);
     StartRemoveDlc(game, d, jobs);
-    RunJob(jobs, 0.56, 0.6);
+    RunJob(jobs, at(0.56), at(0.6));
   }
 
   // 4. The shaders, for this version and title update.
-  if (const int code = PrepareShadersIfNeeded(launcher, game, 0.6, 0.99); code != 0) return code;
+  if (const int code = PrepareShadersIfNeeded(launcher, game, at(0.6), at(0.99)); code != 0) return code;
 
   launcher.Set(stamp_key, stamp);
   launcher.Save();
-  write_done();
+  return 0;
+}
+
+}  // namespace
+
+int RunPrepare(int argc, char** argv) {
+  // One entry per program folder, in the order of the games. --game=, --update= and --dlc...= are the first
+  // folder's; a collection with several folders names each with --game.<folder>=, --update.<folder>= and
+  // --dlc.<folder>= (recomplauncher.json passes one disc input per program).
+  std::vector<FolderFiles> folders;
+  for (const GameInfo& g : Games()) {
+    bool seen = false;
+    for (const FolderFiles& f : folders) seen = seen || FolderOf(*f.game) == FolderOf(g);
+    if (!seen) folders.push_back({&g});
+  }
+  for (int i = 1; i < argc; ++i) {
+    const std::string a = argv[i];
+    const size_t eq = a.find('=');
+    if (a.rfind("--", 0) != 0 || eq == std::string::npos) continue;
+    std::string key = a.substr(2, eq - 2), folder;
+    const std::string value = a.substr(eq + 1);
+    if (const size_t dot = key.find('.'); dot != std::string::npos) {
+      folder = key.substr(dot + 1);
+      key = key.substr(0, dot);
+    }
+    FolderFiles* f = nullptr;
+    for (FolderFiles& x : folders)
+      if (folder.empty() ? &x == &folders.front() : FolderOf(*x.game) == folder) f = &x;
+    if (!f || value.empty()) continue;
+    if (key == "game") {
+      f->game_file = value;
+    } else if (key == "update") {
+      f->update_file = value;
+    } else if (key.rfind("dlc", 0) == 0) {
+      f->dlc_files.push_back(value);
+    }
+  }
+  TextFileSettings launcher(LauncherDir() + "/" + Project().id + ".txt");
+  // The file recomplauncher.json's prepare.done names: there only while the games given are set up.
+  const fs::path done_file = fs::u8path(LauncherDir() + "/" + Project().id + ".prepared");
+  std::error_code ec;
+  fs::remove(done_file, ec);
+
+  // A folder with no file given and nothing installed yet is left for later (its games stay unset up); with one
+  // folder it is an error, as before.
+  std::vector<FolderFiles*> todo;
+  for (FolderFiles& f : folders) {
+    f.game_input = folders.size() == 1 ? "game" : "game." + FolderOf(*f.game);
+    f.update_input = folders.size() == 1 ? "update" : "update." + FolderOf(*f.game);
+    const bool known = !f.game_file.empty() || BaseInstalled(*f.game) ||
+                       !launcher.Get(("recomplauncher_setup_" + FolderOf(*f.game) + "_game").c_str()).empty();
+    if (known || folders.size() == 1) todo.push_back(&f);
+  }
+  if (todo.empty()) return WrongInput("game", "Choose a game's package.");
+  std::string stamp;
+  for (size_t i = 0; i < todo.size(); ++i) {
+    const double from = double(i) / double(todo.size()), to = double(i + 1) / double(todo.size());
+    if (const int code = PrepareFolder(launcher, *todo[i], from, to); code != 0) return code;
+    stamp += FolderOf(*todo[i]->game) + "\n";
+  }
+  std::FILE* f = nullptr;
+#if defined(_WIN32)
+  _wfopen_s(&f, done_file.wstring().c_str(), L"wb");
+#else
+  f = std::fopen(done_file.c_str(), "wb");
+#endif
+  if (f) {
+    std::fprintf(f, "%s", stamp.c_str());
+    std::fclose(f);
+  }
   Progress(1, "Ready to play");
   return 0;
 }
 
 int RunPlay(int argc, char** argv) {
-  const GameInfo& game = Games().front();
+  // --game-id=<id> picks one game of a collection (recomplauncher.json games[].args); the first by default.
+  const GameInfo* pick = &Games().front();
+  for (int i = 1; i < argc; ++i) {
+    const std::string id = Value(argv[i], "game-id");  // before or after --play (games[].args follow start.args)
+    for (const GameInfo& g : Games())
+      if (!id.empty() && id == g.id) pick = &g;
+  }
+  const GameInfo& game = *pick;
   if (DetectState(game) != GameState::kInstalled) {
     std::printf("%s is not set up yet. Set it up again in RecompLauncher.\n", game.title);
     return 4;
@@ -257,6 +326,10 @@ int RunPlay(int argc, char** argv) {
   }
   std::vector<std::string> args = GameStartArgs(game);
   {
+    TextFileSettings launcher(LauncherDir() + "/" + Project().id + ".txt");
+    AddPlayArgs(game, launcher, args);
+  }
+  {
     TomlSettings settings(GameSettingsPath(game));
     if (Project().features.output_resolution) SetOutput(settings, game, 1920, 1080, true);
     settings.Save();
@@ -264,7 +337,7 @@ int RunPlay(int argc, char** argv) {
   // The player's own launch options come after --play.
   bool after = false;
   for (int i = 1; i < argc; ++i) {
-    if (after) args.push_back(argv[i]);
+    if (after && Value(argv[i], "game-id").empty()) args.push_back(argv[i]);
     if (std::string(argv[i]) == "--play") after = true;
   }
   const std::string exe = GameExePath(game), dir = GameDir(game);

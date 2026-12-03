@@ -402,6 +402,7 @@ bool App::LaunchGame(int game) {
   }
   const GameInfo& g = Games()[game];
   std::vector<std::string> args = GameStartArgs(g);
+  AddPlayArgs(g, *launcher_settings_, args);
   // Testing (--test-play): never the player's own saves in Documents, a private folder instead.
   if (options_.test_play >= 0) args.push_back("--user_data_root=" + LauncherDir() + "/test-userdata");
   // Features::output_resolution: the default size is written before the first Play, so the game gets it too.

@@ -40,8 +40,9 @@ std::string Trim(std::string s) {
   return s;
 }
 
-std::string ReadyKey(const GameInfo& g) { return std::string("shaders_ready_") + g.id; }
-std::string CountKey(const GameInfo& g) { return std::string("shaders_count_") + g.id; }
+// Per program folder: games that share one (GameInfo::folder) share its shaders too.
+std::string ReadyKey(const GameInfo& g) { return "shaders_ready_" + FolderOf(g); }
+std::string CountKey(const GameInfo& g) { return "shaders_count_" + FolderOf(g); }
 
 #if defined(_WIN32)
 std::wstring Wide(const std::string& utf8) { return fs::u8path(utf8).make_preferred().wstring(); }
@@ -128,7 +129,7 @@ bool ShaderStoreIntact(const GameInfo& game) {
   const fs::path folder = fs::u8path(ShaderStorePath(game));
   static std::map<std::string, std::pair<std::string, bool>> checked;  // game id -> signature, result
   const std::string sig = StoreSignature(folder);
-  auto& memo = checked[game.id];
+  auto& memo = checked[FolderOf(game)];
   if (!sig.empty() && memo.first == sig) return memo.second;
   bool ok = false;
   if (std::ifstream m(folder / "shader-manifest.txt"); m) {

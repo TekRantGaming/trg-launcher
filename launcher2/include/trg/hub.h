@@ -113,6 +113,13 @@ struct GameInfo {
   // The game turns its camera with the mouse itself (its own mouse look hook): its Keyboard and mouse section shows
   // <prefix>mouse_sensitivity and <prefix>mouse_invert_y instead of the runtime's mouse to stick sensitivity.
   bool own_mouse_look = false;
+  // Several games can be one program on one disc (Angry Birds Trilogy holds Classic, Seasons and Rio). Each such game
+  // names the same `folder`, which then takes the place of `id` in every path: games/<folder> (program and disc
+  // files), <folder>.toml (settings), its saves, downloads and save backups. The disc, its add-ons and the shaders
+  // are installed once for all of them. nullptr: the game's own id.
+  const char* folder = nullptr;
+  // Extra arguments Play passes to the game, separated by spaces ("--abt_start_game=rio"); nullptr for none.
+  const char* launch_args = nullptr;
   // With Features::output_resolution: the picture heights (16:9) the game draws at by itself when its video mode asks
   // for them, separated by commas ("720,1080"); nullptr: 720 only. Other sizes use the runtime's draw scale. (The
   // game side must then keep the video mode the launcher writes; shared/render_quality.cpp sets 1280 x 720.)
@@ -173,6 +180,9 @@ struct Features {
   // The Upscaler row (present_effect: AMD FSR 1, NVIDIA NIS). Off for a game on a runtime without them (ReXGlue SDK
   // v0.12 draws with bilinear only): the row goes, and Render resolution shows on its own.
   bool upscaler = true;
+  // The Keyboard and mouse section (the runtime's keyboard and mouse controller emulation and key bindings). Off for
+  // a controller only project.
+  bool keyboard_mouse = true;
 };
 
 // How Home is laid out.
@@ -214,11 +224,14 @@ struct ProjectConfig {
   std::string test_background_env;       // when set, windows stay where they open (test runs): "BK_TEST_BACKGROUND"
   std::string release_server_env;        // a fake release server for tests: "WHOPPING_RELEASE_SERVER"
   Features features;
+  // The Frame rate row's choices, in order ("0" shows as No limit); the default is "60".
+  std::vector<std::string> frame_rates = {"30", "60", "120", "144", "165", "240", "0"};
 
   // Links. An empty value hides its tile.
   std::string discord_url;     // "https://discord.gg/..."
   std::string steam_art_base;  // Add to Steam artwork folder URL, ending in "/": cover.png, wide.png, hero.png,
-                               // logo.png and icon.png (raw.githubusercontent.com/<repo>/main/docs/steam/)
+                               // logo.png and icon.png (raw.githubusercontent.com/<repo>/main/docs/steam/), or a
+                               // folder beside the launcher that ships with it ("steam-art/")
   std::vector<OtherProject> other_projects = TrgProjects();
   // How many of other_projects keep their place at the front. The rest are shown in a new random order each time
   // the launcher starts. -1 keeps the whole list in the order given.

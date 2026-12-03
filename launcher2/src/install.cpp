@@ -26,9 +26,9 @@ trg::UpdaterConfig GameUpdaterConfig(const GameInfo& game) {
   // Never written or deleted by an update: the game files from the player's copy, the settings the
   // launcher keeps for the game, logs and crash reports.
   // The add-ons and their list (addons.h) and the shader screen's progress file are the launcher's too.
-  c.protected_paths = {"game", std::string(game.id) + ".toml", "logs", "fpe.log", "addons", "addons.toml",
+  c.protected_paths = {"game", FolderOf(game) + ".toml", "logs", "fpe.log", "addons", "addons.toml",
                        "shader-progress.txt"};
-  c.work_dir = LauncherDir() + "/cache/downloads/" + game.id;
+  c.work_dir = LauncherDir() + "/cache/downloads/" + FolderOf(game);
   c.state_file = GameDir(game) + "/update-state.txt";
   return c;
 }

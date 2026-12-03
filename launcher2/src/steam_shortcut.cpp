@@ -4,7 +4,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <regex>
 #include <string_view>
 
@@ -25,6 +27,8 @@
 
 #include <trg/download.h>
 #include <trg/hub.h>
+
+#include "games.h"
 
 namespace trg::hub::steam {
 namespace {
@@ -489,10 +493,15 @@ std::vector<ArtPiece> DownloadArt() {
   static const char kPng[8] = {'\x89', 'P', 'N', 'G', '\r', '\n', '\x1A', '\n'};
   for (const auto& a : kArt) {
     ArtPiece piece{a.suffix, Project().steam_art_base + a.file, {}};
-    // A PNG only, so an error page is never saved as artwork.
-    if (!trg::HttpGet(piece.url, piece.data).empty() || piece.data.size() < 8 ||
-        std::memcmp(piece.data.data(), kPng, 8) != 0)
+    // steam_art_base is a web address, or a folder that ships beside the launcher's program ("steam-art/").
+    if (Project().steam_art_base.rfind("http", 0) != 0) {
+      std::ifstream in(std::filesystem::u8path(ProgramDir() + "/" + piece.url), std::ios::binary);
+      piece.data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    } else if (!trg::HttpGet(piece.url, piece.data).empty()) {
       piece.data.clear();
+    }
+    // A PNG only, so an error page is never saved as artwork.
+    if (piece.data.size() < 8 || std::memcmp(piece.data.data(), kPng, 8) != 0) piece.data.clear();
     art.push_back(std::move(piece));
   }
   return art;

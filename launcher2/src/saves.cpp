@@ -107,7 +107,7 @@ std::string BackupSavesJob(trg::Task& task, const GameInfo& game, std::string* m
   task.SetLabel("Backing up your saves");
   std::error_code ec;
   fs::create_directories(fs::u8path(BackupsDir(game)), ec);
-  const std::string zip = BackupsDir(game) + "/" + game.id + "_" + Stamp() + ".zip";
+  const std::string zip = BackupsDir(game) + "/" + FolderOf(game) + "_" + Stamp() + ".zip";
   const fs::path saves = fs::u8path(SavesDir(game));
   // Only the saves, not the shader cache the game also keeps there.
   std::wstring args = L"-a -c -f \"" + W(zip) + L"\" -C \"" + saves.wstring() + L"\" --exclude cache .";

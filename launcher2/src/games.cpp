@@ -149,7 +149,11 @@ void SetOutput(trg::SettingsStore& st, const GameInfo& game, int width, int heig
   st.Save();
 }
 
-std::string GameDir(const GameInfo& game) { return LauncherDir() + "/games/" + game.id; }
+std::string FolderOf(const GameInfo& game) { return game.folder ? game.folder : game.id; }
+
+std::string FrameRateKey(const GameInfo& game) { return std::string(game.id) + ".frame_rate"; }
+
+std::string GameDir(const GameInfo& game) { return LauncherDir() + "/games/" + FolderOf(game); }
 std::string GameDataDir(const GameInfo& game) { return GameDir(game) + "/game"; }
 
 std::vector<std::string> GameStartArgs(const GameInfo& game) {
@@ -161,10 +165,28 @@ std::vector<std::string> GameStartArgs(const GameInfo& game) {
   return args;
 }
 
+void AddPlayArgs(const GameInfo& game, trg::SettingsStore& launcher, std::vector<std::string>& args) {
+  // A game sharing its program keeps its own frame rate in the launcher's settings (settings_screen.cpp).
+  if (game.folder && Project().features.frame_rate)
+    args.push_back("--" + Project().setting_prefix + "frame_rate=" + launcher.Get(FrameRateKey(game).c_str(), "60"));
+  if (game.launch_args) {  // the game's own arguments (GameInfo::launch_args), split at spaces
+    std::string word;
+    for (const char* c = game.launch_args;; ++c) {
+      if (*c && *c != ' ') {
+        word += *c;
+        continue;
+      }
+      if (!word.empty()) args.push_back(word);
+      word.clear();
+      if (!*c) break;
+    }
+  }
+}
+
 #if defined(_WIN32)
-std::string GameProgramDir(const GameInfo& game) { return ProgramDir() + "/games/" + game.id; }
+std::string GameProgramDir(const GameInfo& game) { return ProgramDir() + "/games/" + FolderOf(game); }
 std::string GameExePath(const GameInfo& game) { return GameProgramDir(game) + "/" + game.exe; }
-std::string GameSettingsPath(const GameInfo& game) { return GameDir(game) + "/" + game.id + ".toml"; }
+std::string GameSettingsPath(const GameInfo& game) { return GameDir(game) + "/" + FolderOf(game) + ".toml"; }
 #else
 std::string GameProgramDir(const GameInfo&) { return ProgramDir(); }
 // The games come inside the AppImage, beside the launcher, without ".exe"; each reads its settings from its user
@@ -175,11 +197,11 @@ std::string GameExePath(const GameInfo& game) {
   return ProgramDir() + "/" + exe;
 }
 std::string GameSettingsPath(const GameInfo& game) {
-  if (Project().portable) return GameDir(game) + "/" + game.id + ".toml";  // the game's app.root
-  return SavesDir(game) + "/" + game.id + ".toml";
+  if (Project().portable) return GameDir(game) + "/" + FolderOf(game) + ".toml";  // the game's app.root
+  return SavesDir(game) + "/" + FolderOf(game) + ".toml";
 }
 #endif
-std::string BackupsDir(const GameInfo& game) { return LauncherDir() + "/save-backups/" + game.id; }
+std::string BackupsDir(const GameInfo& game) { return LauncherDir() + "/save-backups/" + FolderOf(game); }
 std::string CacheDir() { return LauncherDir() + "/cache"; }
 
 std::string SavesDir(const GameInfo& game) {
@@ -188,12 +210,12 @@ std::string SavesDir(const GameInfo& game) {
   PWSTR docs = nullptr;
   std::string out;
   if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, &docs))) {
-    out = Utf8(fs::path(docs) / game.id);
+    out = Utf8(fs::path(docs) / FolderOf(game));
   }
   CoTaskMemFree(docs);
   return out;
 #else
-  return DataHome() + "/" + game.id;  // the SDK's user folder for the game
+  return DataHome() + "/" + FolderOf(game);  // the SDK's user folder for the game
 #endif
 }
 

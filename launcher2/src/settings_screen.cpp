@@ -382,7 +382,7 @@ std::vector<Section> GameSections(App& app, int g) {
   trg::SettingsStore& st = *app.game_ui(g).settings;
   std::vector<Section> s;
 
-  s.push_back({"Display", [&st, g](Rows& r) {
+  s.push_back({"Display", [&st, &app, g](Rows& r) {
     r.Choice("Window mode", "Fullscreen fills your screen. Windowed opens a window you can move and resize.",
              "fullscreen", Games()[g].fullscreen_default ? "true" : "false",
              {{"true", "Fullscreen"}, {"false", "Windowed"}});
@@ -430,12 +430,32 @@ std::vector<Section> GameSections(App& app, int g) {
       }
     }
     // <prefix>frame_rate: each game paces itself to this (game_side frame pacing; 0 is no limit); 60 by default.
-    if (Project().features.frame_rate)
-      r.Choice("Frame rate", std::to_string(Games()[g].console_frame_rate) + " is how the game ran on the Xbox 360. "
-               "Higher is smoother and the game still runs at the right speed. No limit runs as fast as your PC allows.",
-               K("frame_rate"), "60",
-               {{"30", "30"}, {"60", "60"}, {"120", "120"}, {"144", "144"}, {"165", "165"}, {"240", "240"},
-                {"0", "No limit"}});
+    if (Project().features.frame_rate) {
+      std::vector<Option> rates;
+      for (const std::string& v : Project().frame_rates) rates.push_back({v, v == "0" ? "No limit" : v});
+      const std::string help = std::to_string(Games()[g].console_frame_rate) + " is how the game ran on the Xbox 360. "
+          "Higher is smoother and the game still runs at the right speed. No limit runs as fast as your PC allows.";
+      if (!Games()[g].folder) {
+        r.Choice("Frame rate", help, K("frame_rate"), "60", rates);
+      } else {
+        // Games that share one program and settings file (GameInfo::folder) keep their own frame rate in the
+        // launcher's settings; Play passes it to the game (App::LaunchGame).
+        trg::SettingsStore& ls = app.launcher_settings();
+        const std::string key = FrameRateKey(Games()[g]);
+        const std::string now = ls.Get(key.c_str(), "60");
+        std::vector<std::string> names;
+        int cur = -1, def = -1;
+        for (size_t i = 0; i < rates.size(); ++i) {
+          names.push_back(rates[i].label);
+          if (rates[i].value == now) cur = int(i);
+          if (rates[i].value == "60") def = int(i);
+        }
+        if (r.ChoiceIndex("Frame rate", help, cur, names, def) && cur >= 0) {
+          ls.Set(key.c_str(), rates[cur].value);
+          ls.Save();
+        }
+      }
+    }
     r.Toggle("Keep the original shape", "Keeps the picture 16:9 with black bars instead of stretching it to fill "
              "a screen of another shape.", "present_letterbox", true);
   }});
@@ -505,7 +525,7 @@ std::vector<Section> GameSections(App& app, int g) {
     (void)st;
   }});
 
-  s.push_back({"Keyboard and mouse", [&st, g](Rows& r) {
+  if (Project().features.keyboard_mouse) s.push_back({"Keyboard and mouse", [&st, g](Rows& r) {
     r.Toggle("Keyboard and mouse", "Play with the keyboard and mouse instead of a controller.", "mnk_mode", false);
     r.Toggle("Mouse look", "The mouse turns the camera. Off: the look keys do.", "mnk_mouse", false);
     // A game with its own mouse look hook turns its camera directly, with its own setting; the others turn the
