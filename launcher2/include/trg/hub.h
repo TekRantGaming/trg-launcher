@@ -115,6 +115,9 @@ struct GameInfo {
   std::vector<std::string> shader_args = {};
   // The game's own settings sections (ExtraSection), shown after Audio. Empty: none.
   std::vector<ExtraSection> extra_sections = {};
+  // What the game does when its settings file has no "fullscreen" line (its own default), so the Display section
+  // shows what the game will really do. A port that opens windowed by default sets false.
+  bool fullscreen_default = true;
 };
 
 // A tile on the Other TRG Projects page. Art links are full URLs (usually SteamGridDB); "" draws a plain card.

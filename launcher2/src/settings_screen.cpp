@@ -383,7 +383,8 @@ std::vector<Section> GameSections(App& app, int g) {
 
   s.push_back({"Display", [&st, g](Rows& r) {
     r.Choice("Window mode", "Fullscreen fills your screen. Windowed opens a window you can move and resize.",
-             "fullscreen", "true", {{"true", "Fullscreen"}, {"false", "Windowed"}});
+             "fullscreen", Games()[g].fullscreen_default ? "true" : "false",
+             {{"true", "Fullscreen"}, {"false", "Windowed"}});
     // The windowed size: window_width and window_height together (logical pixels, so Windows display scaling
     // still applies). Not the SDK's "resolution" preset, which also changes the game's own video mode
     // (the guest stays at 1280 x 720).
