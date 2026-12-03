@@ -671,12 +671,18 @@ std::vector<Section> GameSections(App& app, int g) {
                 "your own " + (game.source == InstallSource::kDisc ? "disc." : "copy of the game."));
     r.Info("Game", game.title);
     r.Info("Xbox 360 title ID", id);
-    r.Info("Media ID", game.media_id);
-    r.Info(game.source == InstallSource::kDisc ? "Disc version" : "Game version", game.copy_version);
-    r.Info(game.source == InstallSource::kDisc ? "Disc image" : "Package", std::string(game.copy_name) + ", " + game.copy_size);
-    r.Info("SHA1", game.copy_sha1);
-    r.Info("MD5", game.copy_md5);
-    r.Info("CRC32", game.copy_crc32);
+    // A detail the project leaves out (nullptr or "") is not shown.
+    auto info = [&](const char* label, const char* value) {
+      if (value && *value) r.Info(label, value);
+    };
+    info("Media ID", game.media_id);
+    info(game.source == InstallSource::kDisc ? "Disc version" : "Game version", game.copy_version);
+    if (game.copy_name && *game.copy_name)
+      r.Info(game.source == InstallSource::kDisc ? "Disc image" : "Package",
+             std::string(game.copy_name) + (game.copy_size && *game.copy_size ? std::string(", ") + game.copy_size : ""));
+    info("SHA1", game.copy_sha1);
+    info("MD5", game.copy_md5);
+    info("CRC32", game.copy_crc32);
     if (HasTitleUpdateStep(game)) {
       const TitleUpdateInfo& tu = game.title_update;
       r.Info("Title update", std::string(tu.name) + (tu.version ? std::string(", version ") + tu.version : ""));

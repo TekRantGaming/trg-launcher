@@ -31,6 +31,11 @@ set(TRG_LAUNCHER_IMGUI_DIR "" CACHE PATH "Dear ImGui source folder, for the SDL2
 option(TRG_LAUNCHER_IMGUI_HAS_BACKENDS "The ImGui target already compiles imgui_impl_sdl2 and imgui_impl_opengl3" OFF)
 set(TRG_LAUNCHER_IMGUI_VERSION "v1.92.9b" CACHE STRING "Dear ImGui tag to download")
 set(TRG_LAUNCHER_SDL2_VERSION "release-2.32.10" CACHE STRING "SDL2 tag to download")
+# SDL2 as its own SDL2.dll beside the program instead of inside it. SDL brings a keyboard hook, raw input, key state
+# and clipboard calls; in the exe of a launcher that also downloads updates and starts programs, that import list
+# reads like a keylogger to machine learning antivirus scores. Copy SDL2.dll ($<TARGET_FILE:SDL2::SDL2>) into the
+# release beside the program.
+option(TRG_LAUNCHER_SDL2_SHARED "Build the downloaded SDL2 as a DLL / shared library" OFF)
 
 include(FetchContent)
 
@@ -56,6 +61,12 @@ elseif(TRG_LAUNCHER_FETCH_DEPS)
     ${trg_imgui_src_SOURCE_DIR}/imgui_demo.cpp)
   target_include_directories(trg_imgui PUBLIC ${trg_imgui_src_SOURCE_DIR})
   target_compile_features(trg_imgui PUBLIC cxx_std_17)
+  if(TRG_LAUNCHER_STANDALONE)
+    # The SDL2 backend does the clipboard and the IME, so ImGui's own Win32 ones would only add clipboard and IMM
+    # imports to the program (machine learning antivirus scores look at imports; see TRG_LAUNCHER_SDL2_SHARED).
+    target_compile_definitions(trg_imgui PUBLIC IMGUI_DISABLE_WIN32_DEFAULT_CLIPBOARD_FUNCTIONS
+                                                IMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS)
+  endif()
   set(_trg_imgui trg_imgui)
 else()
   message(FATAL_ERROR "TRG Launcher: no Dear ImGui target. Set TRG_LAUNCHER_IMGUI_TARGET or TRG_LAUNCHER_FETCH_DEPS=ON.")
@@ -97,8 +108,13 @@ if(TRG_LAUNCHER_STANDALONE)
   elseif(TARGET SDL2::SDL2)
     set(_trg_sdl2 SDL2::SDL2)
   elseif(TRG_LAUNCHER_FETCH_DEPS)
-    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    if(TRG_LAUNCHER_SDL2_SHARED)
+      set(SDL_SHARED ON CACHE BOOL "" FORCE)
+      set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    else()
+      set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+      set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    endif()
     set(SDL_TEST OFF CACHE BOOL "" FORCE)
     set(SDL2_DISABLE_SDL2MAIN ON CACHE BOOL "" FORCE)
     set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
@@ -107,7 +123,11 @@ if(TRG_LAUNCHER_STANDALONE)
       GIT_TAG ${TRG_LAUNCHER_SDL2_VERSION}
       GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(trg_sdl2_src)
-    set(_trg_sdl2 SDL2::SDL2-static)
+    if(TRG_LAUNCHER_SDL2_SHARED)
+      set(_trg_sdl2 SDL2::SDL2)
+    else()
+      set(_trg_sdl2 SDL2::SDL2-static)
+    endif()
   else()
     message(FATAL_ERROR "TRG Launcher: TRG_LAUNCHER_STANDALONE needs SDL2 (an SDL2::SDL2 target, or TRG_LAUNCHER_FETCH_DEPS=ON).")
   endif()

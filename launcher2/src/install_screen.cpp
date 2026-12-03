@@ -6,6 +6,7 @@
 // copy of the game" page.
 
 #include <algorithm>
+#include <initializer_list>
 #include <atomic>
 #include <cstdlib>
 #include <cstdio>
@@ -247,17 +248,18 @@ float CopyCard(const GameInfo& game, ImVec2 a, float w) {
   if (!p.made_by.empty()) lines.push_back({"Made by", p.made_by});
   if (!p.console.empty()) lines.push_back({"Console", disc ? p.console : p.console + " (Xbox Live Arcade)"});
   if (!p.region.empty()) lines.push_back({"Region", p.region});
-  lines.insert(lines.end(), {
-      {"Title ID", id},
-      {"Media ID", game.media_id},
-      {disc ? "Disc version" : "Game version", game.copy_version},
-      {disc ? "Tested image" : "Tested package", game.copy_name},
-      {disc ? "Image size" : "Package size", game.copy_size},
-      {"SHA1", game.copy_sha1},
-      {"MD5", game.copy_md5},
-      {"CRC32", game.copy_crc32},
-      {"Installed size", game.installed_size},
-  });
+  lines.push_back({"Title ID", id});
+  // A detail the project leaves out (nullptr or "") is not shown.
+  for (const auto& [label, value] : std::initializer_list<std::pair<const char*, const char*>>{
+           {"Media ID", game.media_id},
+           {disc ? "Disc version" : "Game version", game.copy_version},
+           {disc ? "Tested image" : "Tested package", game.copy_name},
+           {disc ? "Image size" : "Package size", game.copy_size},
+           {"SHA1", game.copy_sha1},
+           {"MD5", game.copy_md5},
+           {"CRC32", game.copy_crc32},
+           {"Installed size", game.installed_size}})
+    if (value && *value) lines.push_back({label, value});
   const float line_h = 25 * f.s;
   const ImVec2 b(a.x + w, a.y + 58 * f.s + line_h * float(lines.size()) + (disc ? 64 : 80) * f.s);
   Card(a, b, 0.08f);
