@@ -151,4 +151,8 @@ PLAY at 60 FPS to show the before-Play pop-up) and `--update-preview` (the Updat
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Use it in any port or recompilation, change it and share your changes; keep the copyright notice.
+The launcher's source code is licensed under the [**GNU General Public License version 3**](LICENSE) (GPL 3.0 only).
+
+- **Additional permission** (section 7 of the GPL): you may combine this code, including the game side code in `launcher2/game_side`, with a game's recompiled code, the ReXGlue SDK and the other libraries a port uses, and share the result, even though they are under other licences. The GPL still applies to the launcher's own code.
+- Versions released before this change stay available under the MIT licence they were released with.
+- Third party code (Dear ImGui, SDL, stb and the bundled fonts) keeps its own licence.
