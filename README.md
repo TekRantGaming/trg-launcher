@@ -19,7 +19,7 @@ update, and add it to Steam, all with a controller. You describe your game; the 
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20Steam%20Deck-5b7a8c?style=flat-square&labelColor=0b0d10)
 [![Stars](https://img.shields.io/github/stars/TekRantGaming/trg-launcher?style=flat-square&color=3fd17a&labelColor=0b0d10)](https://github.com/TekRantGaming/trg-launcher/stargazers)
 
-**[Pick a launcher](#which-launcher-do-i-need)** &nbsp;·&nbsp; **[Quick start](#quick-start)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Customise it](#make-it-yours)** &nbsp;·&nbsp; **[Game side](#the-game-side)** &nbsp;·&nbsp; **[Releases](#releases-and-updates)** &nbsp;·&nbsp; **[AI prompt](#integrate-it-with-your-ai-assistant)** &nbsp;·&nbsp; **[FAQ](#faq)**
+**[The three launchers](#the-three-launchers)** &nbsp;·&nbsp; **[Quick start](#quick-start)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Customise it](#make-it-yours)** &nbsp;·&nbsp; **[Game side](#the-game-side)** &nbsp;·&nbsp; **[Releases](#releases-and-updates)** &nbsp;·&nbsp; **[AI prompt](#integrate-it-with-your-ai-assistant)** &nbsp;·&nbsp; **[FAQ](#faq)** &nbsp;·&nbsp; **[Built with it](#built-with-trg-launcher)**
 
 </div>
 
@@ -55,40 +55,12 @@ recompiled code and the SDK it runs on.
 
 <div align="center">
 
-<img src="launcher3/docs/images/home.jpg" alt="TRG Launcher 3.0 Home: the game's logo, status, Play, Settings, Saves and install, Add to Steam, and cards" width="100%">
-<sub><b>TRG Launcher 3.0</b>: one game, its page is Home</sub>
+<a href="#the-three-launchers"><img src="docs/images/readme/versions.jpg" alt="Three launchers, one library: Version 1 (1.x), a settings window for any game; Version 2 (2.0), a dashboard for a collection; Version 3 (3.0), one game front and centre" width="100%"></a>
+<sub><b>Version 1</b> for any game &nbsp;·&nbsp; <b>Version 2</b> for a collection &nbsp;·&nbsp; <b>Version 3</b> for one game &nbsp;·&nbsp; <a href="#the-three-launchers">see each one</a></sub>
 
 <br><br>
 
-<img src="launcher3/docs/images/setup-title-update.jpg" alt="Setup: the title update step" width="49%">
-<img src="launcher3/docs/images/setup-dlc.jpg" alt="Setup: DLC installed" width="49%">
-<sub><b>Setup</b> walks the player through their copy, the title update and DLC &nbsp;·&nbsp; finding packages on the PC, or a drag and drop</sub>
-
-<br><br>
-
-<img src="launcher3/docs/images/shaders.jpg" alt="Preparing shaders" width="49%">
-<img src="launcher3/docs/images/settings-addons.jpg" alt="Settings: Add-ons" width="49%">
-<sub><b>Preparing shaders</b> before the first Play &nbsp;·&nbsp; <b>Add-ons</b> in Settings: add, remove or reinstall</sub>
-
-<br><br>
-
-<img src="launcher2/docs/images/launcher-home.jpg" alt="TRG Launcher 2.0 Home with a collection of three games" width="49%">
-<img src="launcher2/docs/images/launcher-graphics.jpg" alt="Graphics settings" width="49%">
-<sub><b>TRG Launcher 2.0</b>: a whole collection on one Home &nbsp;·&nbsp; <b>Graphics</b>: resolution, upscalers and effects</sub>
-
-<br><br>
-
-<img src="launcher2/docs/images/launcher-controller.jpg" alt="Controller settings with button remapping" width="49%">
-<img src="launcher2/docs/images/launcher-achievements.jpg" alt="Achievements" width="49%">
-<sub><b>Controller</b>: invert, sensitivity, deadzone, vibration and remapping &nbsp;·&nbsp; <b>Achievements</b> from the game's own data</sub>
-
-<br><br>
-
-<img src="docs/images/graphics.jpg" alt="TRG Launcher 1.x, Midnight theme" width="32%">
-<img src="docs/images/ocean.jpg" alt="TRG Launcher 1.x, Ocean theme" width="32%">
-<img src="docs/images/ember.jpg" alt="TRG Launcher 1.x, Ember theme" width="32%">
-<br>
-<sub><b>TRG Launcher 1.x</b>: a settings window before any game, embedded in its ImGui frame or in its own window, in three themes</sub>
+<a href="#built-with-trg-launcher"><img src="https://img.shields.io/badge/Built%20with%20it-29%20projects%20from%205%20developers-3fd17a?style=for-the-badge&labelColor=0b0d10" alt="Built with TRG Launcher: 29 projects from 5 developers" height="36"></a>
 
 </div>
 
@@ -96,7 +68,7 @@ recompiled code and the SDK it runs on.
 
 ## Contents
 
-- [Which launcher do I need?](#which-launcher-do-i-need)
+- [The three launchers](#the-three-launchers): [Version 1](#version-1-a-settings-window-for-any-game) · [Version 2](#version-2-a-dashboard-for-a-collection) · [Version 3](#version-3-one-game-front-and-centre) · [Which do I need?](#which-launcher-do-i-need)
 - [Quick start](#quick-start): [3.0](#30-one-game) · [2.0](#20-a-collection) · [1.x](#1x-a-settings-window-for-any-game)
 - [Features](#features)
 - [Make it yours](#make-it-yours)
@@ -107,21 +79,131 @@ recompiled code and the SDK it runs on.
 - [Integrate it with your AI assistant](#integrate-it-with-your-ai-assistant)
 - [Requirements and building](#requirements-and-building)
 - [FAQ](#faq)
-- [Projects using it](#projects-using-it) · [Changes](#changes) · [Licence](#licence) · [Credits](#credits)
+- [Built with TRG Launcher](#built-with-trg-launcher) · [Changes](#changes) · [Licence](#licence) · [Credits](#credits)
 
-## Which launcher do I need?
+## The three launchers
 
-This repository holds three launchers. All three are maintained, and 2.0 and 3.0 are built on the 1.x library, so a
-fix in one reaches the others.
+This repository holds three launchers, one for each kind of project. All three are maintained. Each is built on the
+one before it: 2.0 is a program made from the 1.x library, and 3.0 is 2.0 laid out for a single game. A fix in one
+reaches the others, and a project can move up a version later without starting again.
 
-| | **3.0** `trg::launcher3` | **2.0** `trg::launcher2` | **1.x** `trg::launcher` |
+### Version 1: a settings window for any game
+
+**1.x** (`trg::launcher`) is a settings window your game shows before it starts. You write its pages and
+rows in C++: a sidebar of pages, a label and a line of help on every row, toggles, sliders, choices, key binding, an
+install page and a Quit / Save / **PLAY** footer, with an animated header and three themes you can recolour. It
+reads and writes your game's own settings, a `key = value` file or your engine's variables.
+
+It runs in its own window (SDL2 and OpenGL 3) before the game creates its window, or inside a game that already draws
+Dear ImGui. It has nothing tied to one console or recompiler, so it suits N64Recomp, XenonRecomp, PSXRecomp,
+decompilations and source ports.
+
+<div align="center">
+
+<img src="docs/images/readme/versions/v1-outpost-play.jpg" alt="Version 1 in Outpost Kaloki X: the Play page" width="49%">
+<img src="docs/images/readme/versions/v1-outpost-graphics.jpg" alt="Version 1 in Outpost Kaloki X: the Graphics page" width="49%">
+<br>
+<sub><b>Outpost Kaloki X</b>: the Play page, with the game's install state &nbsp;·&nbsp; Graphics, every row explained</sub>
+
+<br><br>
+
+<img src="docs/images/readme/versions/v1-simpsons-display.jpg" alt="Version 1 in The Simpsons Wrestling: the Display page" width="49%">
+<img src="docs/images/readme/versions/v1-simpsons-controls.jpg" alt="Version 1 in The Simpsons Wrestling: the Controls page" width="49%">
+<br>
+<sub><b>The Simpsons Wrestling</b>: the same launcher in the game's own colours &nbsp;·&nbsp; Display and Controls</sub>
+
+</div>
+
+**Guide:** [docs/INTEGRATION.md](docs/INTEGRATION.md) &nbsp;·&nbsp; **Start from:** [`examples/demo/main.cpp`](examples/demo/main.cpp) &nbsp;·&nbsp; [Quick start](#1x-a-settings-window-for-any-game)
+
+### Version 2: a dashboard for a collection
+
+**2.0** (`trg::launcher2`) is a complete launcher program, made for The Whopping Recompilation
+Collection. You do not write screens: you fill in one `ProjectConfig` (names, art, the copy each game needs, your
+GitHub repository) and call `trg::hub::Run`. Home shows every game as a tile with its art. Each game gets its own
+page with Play, achievements and saves, and the launcher installs it from the player's Xbox 360 disc image or Xbox
+Live Arcade package. It also has a full Settings section, updates from your GitHub releases, Add to Steam,
+Discord, and your other projects.
+
+It was made for Xbox 360 games recompiled with ReXGlue: it writes the runtime's settings and starts each game as its
+own program. PlayStation ports such as Muppet RaceMania use it too, installing from the player's disc image.
+
+<div align="center">
+
+<img src="docs/images/readme/versions/v2-angry-birds-home.jpg" alt="Version 2 in Angry Birds: The Re-Hatched Collection: Home with four games" width="49%">
+<img src="docs/images/readme/versions/v2-trials-home.jpg" alt="Version 2 in Trials ReVolution Collection: Home with three games" width="49%">
+<br>
+<sub><b>Home</b>: every game in the collection &nbsp;·&nbsp; Angry Birds: The Re-Hatched Collection and Trials ReVolution Collection</sub>
+
+<br><br>
+
+<img src="docs/images/readme/versions/v2-trials-game.jpg" alt="Version 2: Trials Evolution's page, with Play, achievements and saves" width="49%">
+<img src="docs/images/readme/versions/v2-muppet-game.jpg" alt="Version 2: Muppet RaceMania's page" width="49%">
+<br>
+<sub><b>A game's page</b>: Play, achievements, saves and what's new &nbsp;·&nbsp; Trials Evolution and Muppet RaceMania</sub>
+
+<br><br>
+
+<img src="docs/images/readme/versions/v2-trials-install.jpg" alt="Version 2: installing Trials Fusion from the player's own package" width="49%">
+<img src="docs/images/readme/versions/v2-angry-birds-addons.jpg" alt="Version 2: Add-ons in Angry Birds Classic's settings" width="49%">
+<br>
+<sub><b>Install</b> from the player's own copy, checked against the known package &nbsp;·&nbsp; <b>Add-ons</b>: the title update and DLC</sub>
+
+</div>
+
+**Guide:** [launcher2/README.md](launcher2/README.md) &nbsp;·&nbsp; **Start from:** [`launcher2/examples/whopping`](launcher2/examples/whopping) &nbsp;·&nbsp; [Quick start](#20-a-collection)
+
+### Version 3: one game, front and centre
+
+**3.0** (`trg::launcher3`) is 2.0 laid out for a project with **one** game. Home is the game itself: its
+art and logo, its status, and Play first, with cards for achievements, what's new, shaders and Discord, and your
+other projects along the bottom. Setup walks the player through their own copy, then the **title update** the port
+was built on and any **DLC**, with a journaled install that survives a crash or a power cut. Before the first Play,
+it shows a **shader preparation** screen while the game builds its shader cache.
+
+It uses the same `ProjectConfig` as 2.0 and adds a few fields. A 2.0 project with one game moves over by calling
+`trg::launcher3::Run` instead of `trg::hub::Run`.
+
+<div align="center">
+
+<img src="docs/images/readme/versions/v3-earthworm-jim-home.jpg" alt="Version 3 in Earthworm Jim HD: Home, with the game's logo, status, Play and cards" width="100%">
+<sub><b>Earthworm Jim HD</b>: Home is the game itself, with Play first</sub>
+
+<br><br>
+
+<img src="docs/images/readme/versions/v3-south-park-home.jpg" alt="Version 3 in South Park: Tenorman's Revenge: Home" width="49%">
+<img src="docs/images/readme/versions/v3-outpost-home.jpg" alt="Version 3 in Outpost Kaloki X: Home" width="49%">
+<br>
+<sub><b>South Park: Tenorman's Revenge</b> and <b>Outpost Kaloki X</b>: the same Home, made from each game's art</sub>
+
+<br><br>
+
+<img src="docs/images/readme/versions/v3-earthworm-jim-setup.jpg" alt="Version 3: Setup, the player's copy of Earthworm Jim HD" width="49%">
+<img src="docs/images/readme/versions/v3-outpost-setup-dlc.jpg" alt="Version 3: Setup, Outpost Kaloki X's downloadable content" width="49%">
+<br>
+<sub><b>Setup</b> walks the player through their copy, the title update and DLC &nbsp;·&nbsp; found on the PC, or dropped on the window</sub>
+
+<br><br>
+
+<img src="docs/images/readme/versions/v3-south-park-shaders.jpg" alt="Version 3: Preparing shaders for South Park: Tenorman's Revenge" width="49%">
+<img src="docs/images/readme/versions/v3-outpost-addons.jpg" alt="Version 3: Add-ons in Outpost Kaloki X's settings" width="49%">
+<br>
+<sub><b>Preparing shaders</b> before the first Play &nbsp;·&nbsp; <b>Add-ons</b> in Settings: add, remove or reinstall</sub>
+
+</div>
+
+**Guide:** [launcher3/README.md](launcher3/README.md) &nbsp;·&nbsp; **Start from:** [`launcher3/examples/single`](launcher3/examples/single) &nbsp;·&nbsp; [Quick start](#30-one-game)
+
+### Which launcher do I need?
+
+| | **Version 1** (1.x) `trg::launcher` | **Version 2** (2.0) `trg::launcher2` | **Version 3** (3.0) `trg::launcher3` |
 | --- | --- | --- | --- |
-| **For** | one game | a collection of games | any game, any engine |
-| **What it is** | a separate launcher program: the game's page is Home | a separate launcher program: game tiles on Home | a settings window shown before the game starts |
-| **You write** | one `ProjectConfig` | one `ProjectConfig` | your pages and rows, in C++ |
-| **Installs from** | Xbox 360 disc images and XBLA packages, plus title updates and DLC | the same | your own install page, with helpers for Xbox 360 discs and downloads |
-| **Made for** | ReXGlue (Xbox 360) recompilations | ReXGlue (Xbox 360) recompilations | anything: N64Recomp, XenonRecomp, PSXRecomp, decomps, engine ports |
-| **Guide** | [launcher3/README.md](launcher3/README.md) | [launcher2/README.md](launcher2/README.md) | [docs/INTEGRATION.md](docs/INTEGRATION.md) |
+| **For** | any game, any engine | a collection of games | one game |
+| **What it is** | a settings window shown before the game starts | a separate launcher program: game tiles on Home | a separate launcher program: the game's page is Home |
+| **You write** | your pages and rows, in C++ | one `ProjectConfig` | one `ProjectConfig` |
+| **Installs from** | your own install page, with helpers for Xbox 360 discs and downloads | Xbox 360 disc images and XBLA packages | the same, plus title updates and DLC |
+| **Made for** | anything: N64Recomp, XenonRecomp, PSXRecomp, decomps, engine ports | ReXGlue (Xbox 360) recompilations, and PlayStation ports | ReXGlue (Xbox 360) recompilations |
+| **Guide** | [docs/INTEGRATION.md](docs/INTEGRATION.md) | [launcher2/README.md](launcher2/README.md) | [launcher3/README.md](launcher3/README.md) |
 
 **In short:**
 
@@ -579,17 +661,45 @@ Yes. Every screen works with a controller. The launcher builds with Clang on Lin
 check your screens with `--screenshot`. Existing API calls keep working: new options are added with defaults.
 </details>
 
-## Projects using it
+## Built with TRG Launcher
 
-- [The Whopping Recompilation Collection](https://github.com/TekRantGaming/whopping-recompilation-collection): Sneak King, Big Bumpin' and PocketBike Racer, where 2.0 began
+<div align="center">
+
+<img src="docs/showcase/trg-launcher-showcase.jpg" alt="Built with TRG Launcher: 12 projects from TRG Studios and 17 from other developers, each with its box art and developer" width="100%">
+
+</div>
+
+29 public projects from 5 developers use TRG Launcher. The full list, with a link to each repository, is in
+[docs/showcase/PROJECTS.md](docs/showcase/PROJECTS.md).
+
+<details>
+<summary><b>TRG Studios (12)</b></summary>
+
+- [Earthworm Jim HD](https://github.com/TekRantGaming/earthworm-jim-hd-recompiled)
+- [The Incredible Hulk](https://github.com/TekRantGaming/incredible-hulk-recompiled)
 - [Trials ReVolution Collection](https://github.com/TekRantGaming/Trials-ReVolution-Collection): Trials HD, Evolution and Fusion, with their DLC
 - [Angry Birds: The Re-Hatched Collection](https://github.com/TekRantGaming/angry-birds-re-hatched-collection): four games in one launcher
-- [Earthworm Jim HD Recompiled](https://github.com/TekRantGaming/earthworm-jim-hd-recompiled)
-- [South Park: Let's Go Tower Defense Play! Recompiled](https://github.com/TekRantGaming/south-park-tower-defense-recompiled) and [South Park: Tenorman's Revenge Recompiled](https://github.com/TekRantGaming/south-park-tenormans-revenge-recompiled)
-- [The Simpsons Wrestling Recompiled](https://github.com/TekRantGaming/simpsons-wrestling-recompiled) and [Cartoon Network Racing Recompiled](https://github.com/TekRantGaming/cartoon-network-racing-recompiled), PlayStation ports
-- [Outpost Kaloki X Recompiled](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled), where 1.x began
+- [Cartoon Network Racing](https://github.com/TekRantGaming/cartoon-network-racing-recompiled)
+- [The Whopping Recompilation Collection](https://github.com/TekRantGaming/whopping-recompilation-collection): Sneak King, Big Bumpin' and PocketBike Racer, where 2.0 began
+- [The Simpsons Wrestling](https://github.com/TekRantGaming/simpsons-wrestling-recompiled)
+- [Muppet RaceMania](https://github.com/TekRantGaming/muppet-racemania-recompiled)
+- [AVP Evolution PC Edition](https://github.com/TekRantGaming/avp-evolution-pc-edition)
+- [South Park: Let's Go Tower Defense Play!](https://github.com/TekRantGaming/south-park-tower-defense-recompiled)
+- [South Park: Tenorman's Revenge](https://github.com/TekRantGaming/south-park-tenormans-revenge-recompiled)
+- [Outpost Kaloki X](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled), where 1.x began
+</details>
 
-Using it in your project? Open a pull request to add it here.
+<details>
+<summary><b>Other developers (17)</b></summary>
+
+- **saulob:** [Dragon's Crown Pro](https://github.com/saulob/dragons-crown-pro-pc), [Odin Sphere Leifthrasir](https://github.com/saulob/odin-sphere-leifthrasir-pc), [13 Sentinels: Aegis Rim](https://github.com/saulob/13-sentinels-aegis-rim-pc), [God of War: Sons of Sparta](https://github.com/saulob/god-of-war-sons-of-sparta-pc), [Alienation](https://github.com/saulob/alienation-pc), [Super Street Fighter II Turbo HD Remix](https://github.com/saulob/ssf2t-hd-remix-recompiled), [Crackdown](https://github.com/saulob/crackdown-xbox360-recompiled), [Geometry Wars: Retro Evolved 2](https://github.com/saulob/geometry-wars-retro-evolved-2-recompiled), [Hard Corps: Uprising](https://github.com/saulob/hard-corps-uprising-recompiled), [TMNT: Turtles in Time Re-Shelled](https://github.com/saulob/tmnt-turtles-in-time-reshelled-recompiled), [Jurassic Park: Trespasser](https://github.com/saulob/jurassic-park-trespasser-recomp), [Marvel Ultimate Alliance Bundle](https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled), [El Chavo Kart](https://github.com/saulob/el-chavo-kart-recompiled) and [Shadow of the Beast](https://github.com/saulob/shadow-of-the-beast-pc)
+- **GaetanVigner:** [Crackdown Rewrite](https://github.com/GaetanVigner/CrackdownRewrite)
+- **GrayRats:** [Armored Core V](https://github.com/GrayRats/ArmoredcoreV-Port)
+- **omenhachi:** [Geometry Wars 2 PC Plus](https://github.com/omenhachi/geometry-wars-2-pc-plus)
+</details>
+
+Using it in your project? Open a pull request that adds it to [PROJECTS.md](docs/showcase/PROJECTS.md) and the
+picture ([showcase.html](docs/showcase/showcase.html)).
 
 ## Changes
 
