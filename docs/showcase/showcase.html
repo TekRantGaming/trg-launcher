@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- Projects built with TRG Launcher. Render it to docs/showcase/trg-launcher-showcase.jpg with headless Edge or Chrome:
+     msedge --headless=new --hide-scrollbars --window-size=2400,4400 --screenshot=showcase.png docs/showcase/showcase.html
+     then trim the empty space at the bottom and save it as a JPEG. Covers are 600 x 900 JPEGs in covers/. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2400px; background: #0a0c0f; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; padding: 0 120px 0; }
+  .top { position: relative; padding: 130px 0 90px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .top::before { content: ""; position: absolute; left: -120px; right: -120px; top: 0; bottom: 0; z-index: -1;
+    background: radial-gradient(1100px 520px at 85% 0%, rgba(63, 209, 122, .13), transparent 70%); }
+  .chip { display: inline-flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 600; letter-spacing: .14em;
+    color: rgba(255, 255, 255, .66); text-transform: uppercase; }
+  .chip b { background: #3fd17a; color: #04140b; padding: 5px 15px; border-radius: 8px; letter-spacing: .04em; font-weight: 800; }
+  h1 { font-size: 124px; line-height: 1; font-weight: 800; letter-spacing: -.03em; margin-top: 30px; }
+  h1 span { color: #3fd17a; }
+  .row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; }
+  .lead { font-size: 38px; line-height: 1.3; color: rgba(255, 255, 255, .78); font-weight: 500; width: 1300px; }
+  .stats { display: flex; gap: 70px; }
+  .stats div { text-align: right; }
+  .stats strong { display: block; font-size: 84px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .stats span { font-size: 24px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+
+  section { padding-top: 96px; }
+  .head { display: flex; align-items: baseline; gap: 26px; margin-bottom: 56px; }
+  .head h2 { font-size: 40px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .head .n { font-size: 28px; font-weight: 600; color: rgba(255, 255, 255, .45); }
+  .head .line { flex: 1; height: 1px; background: rgba(255, 255, 255, .1); align-self: center; }
+  section.trg .head h2 { color: #3fd17a; }
+
+  .grid { display: grid; grid-template-columns: repeat(6, 320px); justify-content: space-between; row-gap: 72px; }
+  .card h3 { height: 76px; display: flex; align-items: flex-end; font-size: 27px; line-height: 1.22; font-weight: 700;
+    margin-bottom: 16px; letter-spacing: -.005em; }
+  .card img { display: block; width: 320px; height: 480px; object-fit: cover; border-radius: 12px; background: #15181d;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .card p { margin-top: 18px; font-size: 24px; font-weight: 600; color: rgba(255, 255, 255, .58); display: flex;
+    align-items: center; gap: 10px; }
+  .card p::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+  section.trg .card p { color: #8fe6b0; }
+  section.trg .card p::before { background: #3fd17a; }
+
+  footer { margin-top: 110px; padding: 54px 0 70px; border-top: 1px solid rgba(255, 255, 255, .08); display: flex;
+    justify-content: space-between; align-items: center; font-size: 26px; color: rgba(255, 255, 255, .5); }
+  footer b { color: #fff; font-weight: 700; font-size: 32px; }
+  footer b span { color: #3fd17a; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="chip"><b>TRG</b> TekRantGaming</div>
+    <h1>Built with TRG <span>Launcher</span></h1>
+    <div class="row">
+      <p class="lead">Recompiled and decompiled PC ports that ship with the drop-in TRG Launcher: installs from the player's own copy, settings, updates and Play.</p>
+      <div class="stats">
+        <div><strong>29</strong><span>Projects</span></div>
+        <div><strong>5</strong><span>Developers</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="trg">
+    <div class="head"><h2>TRG Studios</h2><span class="n">12 projects</span><span class="line"></span></div>
+    <div class="grid">
+      <div class="card"><h3>Earthworm Jim HD</h3><img src="covers/ewj.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>The Incredible Hulk</h3><img src="covers/hulk.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>Trials ReVolution Collection</h3><img src="covers/trials.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>Angry Birds Re-Hatched Collection</h3><img src="covers/angry.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>Cartoon Network Racing</h3><img src="covers/cnr.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>The Whopping Recompilation Collection</h3><img src="covers/whopping.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>The Simpsons Wrestling</h3><img src="covers/simpsons.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>Muppet RaceMania</h3><img src="covers/muppet.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>AVP Evolution PC Edition</h3><img src="covers/avp.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>South Park: Let's Go Tower Defense Play!</h3><img src="covers/sp_td.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>South Park: Tenorman's Revenge</h3><img src="covers/sp_tr.jpg"><p>TRG Studios</p></div>
+      <div class="card"><h3>Outpost Kaloki X</h3><img src="covers/okx.jpg"><p>TRG Studios</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Other developers</h2><span class="n">17 projects</span><span class="line"></span></div>
+    <div class="grid">
+      <div class="card"><h3>Dragon's Crown Pro</h3><img src="covers/dcp.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Odin Sphere Leifthrasir</h3><img src="covers/odin.jpg"><p>saulob</p></div>
+      <div class="card"><h3>13 Sentinels: Aegis Rim</h3><img src="covers/s13.jpg"><p>saulob</p></div>
+      <div class="card"><h3>God of War: Sons of Sparta</h3><img src="covers/gow.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Alienation</h3><img src="covers/alienation.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Super Street Fighter II Turbo HD Remix</h3><img src="covers/ssf2t.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Crackdown</h3><img src="covers/crackdown.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Geometry Wars: Retro Evolved 2</h3><img src="covers/gw2.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Hard Corps: Uprising</h3><img src="covers/hcu.jpg"><p>saulob</p></div>
+      <div class="card"><h3>TMNT: Turtles in Time Re-Shelled</h3><img src="covers/tmnt.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Jurassic Park: Trespasser</h3><img src="covers/trespasser.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Marvel Ultimate Alliance Bundle</h3><img src="covers/mua.jpg"><p>saulob</p></div>
+      <div class="card"><h3>El Chavo Kart</h3><img src="covers/chavo.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Shadow of the Beast</h3><img src="covers/sotb.jpg"><p>saulob</p></div>
+      <div class="card"><h3>Crackdown Rewrite</h3><img src="covers/crackdown.jpg"><p>GaetanVigner</p></div>
+      <div class="card"><h3>Armored Core V</h3><img src="covers/acv.jpg"><p>GrayRats</p></div>
+      <div class="card"><h3>Geometry Wars 2 PC Plus</h3><img src="covers/gw2.jpg"><p>omenhachi</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <b>TRG <span>Launcher</span></b>
+    <span>github.com/TekRantGaming/trg-launcher</span>
+    <span>Box art: SteamGridDB and the projects' own repositories</span>
+  </footer>
+</body>
+</html>
