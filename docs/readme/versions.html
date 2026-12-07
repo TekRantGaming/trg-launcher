@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- The README's "three launchers" picture. Render it to docs/images/readme/versions.jpg (2400 x 1200) with headless Edge or Chrome:
+     msedge --headless=new --hide-scrollbars --window-size=2400,1200 --screenshot=versions.png docs/readme/versions.html
+     then save the PNG as a JPEG. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2400px; height: 1200px; overflow: hidden; background: #0a0c0f; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; padding: 90px 100px 0; position: relative; }
+  body::before { content: ""; position: absolute; inset: 0; z-index: -1;
+    background: radial-gradient(1200px 500px at 50% 0%, rgba(63, 209, 122, .10), transparent 70%); }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 64px; }
+  .chip { display: inline-flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 600; letter-spacing: .14em;
+    color: rgba(255, 255, 255, .66); text-transform: uppercase; }
+  .chip b { background: #3fd17a; color: #04140b; padding: 4px 14px; border-radius: 8px; letter-spacing: .04em; font-weight: 800; }
+  h1 { font-size: 88px; line-height: 1; font-weight: 800; letter-spacing: -.03em; margin-top: 22px; }
+  h1 span { color: #3fd17a; }
+  .top p { font-size: 30px; color: rgba(255, 255, 255, .6); font-weight: 500; text-align: right; line-height: 1.35; }
+
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; }
+  .col { background: #12151a; border: 1px solid rgba(255, 255, 255, .08); border-radius: 22px; overflow: hidden; }
+  .col .shot { height: 410px; overflow: hidden; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .col .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .col .body { padding: 34px 38px 40px; }
+  .ver { display: flex; align-items: baseline; gap: 18px; }
+  .ver em { font-style: normal; font-size: 24px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+  .ver strong { font-size: 64px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .col.v3 .ver strong { color: #3fd17a; }
+  h2 { font-size: 38px; font-weight: 700; margin-top: 14px; letter-spacing: -.01em; }
+  .col p { font-size: 25px; line-height: 1.4; color: rgba(255, 255, 255, .68); margin-top: 12px; height: 70px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .tags span { font-size: 21px; font-weight: 600; padding: 7px 16px; border-radius: 999px; background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .85); font-family: Consolas, "Cascadia Mono", monospace; }
+  .tags span.g { background: rgba(63, 209, 122, .14); border-color: rgba(63, 209, 122, .45); color: #b9f7c0; font-family: inherit; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="chip"><b>TRG</b> TekRantGaming</div>
+      <h1>Three launchers, <span>one library</span></h1>
+    </div>
+    <p>Each one is built on the one before it,<br>so a fix in one reaches the others.</p>
+  </div>
+  <div class="cols">
+    <div class="col v1">
+      <div class="shot"><img src="../images/readme/versions/v1-simpsons-display.jpg" alt=""></div>
+      <div class="body">
+        <div class="ver"><em>Version 1</em><strong>1.x</strong></div>
+        <h2>A settings window for any game</h2>
+        <p>Shown before the game starts, in its own window or inside the game's ImGui frame.</p>
+        <div class="tags"><span class="g">Any engine or recompiler</span><span>trg::launcher</span></div>
+      </div>
+    </div>
+    <div class="col v2">
+      <div class="shot"><img src="../images/readme/versions/v2-angry-birds-home.jpg" alt=""></div>
+      <div class="body">
+        <div class="ver"><em>Version 2</em><strong>2.0</strong></div>
+        <h2>A dashboard for a collection</h2>
+        <p>A launcher program with every game on Home, from one project file.</p>
+        <div class="tags"><span class="g">ReXGlue collections</span><span>trg::launcher2</span></div>
+      </div>
+    </div>
+    <div class="col v3">
+      <div class="shot"><img src="../images/readme/versions/v3-earthworm-jim-home.jpg" alt=""></div>
+      <div class="body">
+        <div class="ver"><em>Version 3</em><strong>3.0</strong></div>
+        <h2>One game, front and centre</h2>
+        <p>The game's own page is Home, with setup for title updates, DLC and shaders.</p>
+        <div class="tags"><span class="g">One ReXGlue game</span><span>trg::launcher3</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
