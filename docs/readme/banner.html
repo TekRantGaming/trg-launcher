@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- The README's banner. Render it to docs/images/readme/banner.jpg (2400 x 900) with headless Edge or Chrome:
+     msedge --headless=new --hide-scrollbars --window-size=2400,900 --screenshot=banner.png docs/readme/banner.html
+     then save the PNG as a JPEG. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2400px; height: 900px; overflow: hidden; background: #060708; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; position: relative; }
+  .glow { position: absolute; inset: 0;
+    background:
+      radial-gradient(900px 600px at 78% 30%, rgba(63, 209, 122, .22), transparent 70%),
+      radial-gradient(700px 500px at 12% 95%, rgba(88, 101, 242, .16), transparent 70%),
+      linear-gradient(180deg, #0b0d10 0%, #060708 100%); }
+  .grid { position: absolute; inset: 0; opacity: .07;
+    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 60px 60px; mask-image: linear-gradient(90deg, transparent 0%, #000 40%, #000 100%); }
+  .shot { position: absolute; right: -60px; top: 110px; width: 1280px; border-radius: 22px; overflow: hidden;
+    transform: perspective(2600px) rotateY(-14deg) rotateX(4deg);
+    box-shadow: 0 60px 120px rgba(0, 0, 0, .75), 0 0 0 2px rgba(255, 255, 255, .10), 0 0 140px rgba(63, 209, 122, .18); }
+  .shot img { display: block; width: 100%; }
+  .shot2 { position: absolute; right: 760px; top: 560px; width: 520px; border-radius: 14px; overflow: hidden;
+    transform: perspective(2000px) rotateY(-10deg);
+    box-shadow: 0 40px 80px rgba(0, 0, 0, .8), 0 0 0 2px rgba(255, 255, 255, .12); }
+  .shot2 img { display: block; width: 100%; }
+  .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #060708 0%, rgba(6, 7, 8, .92) 34%, rgba(6, 7, 8, 0) 62%); }
+  .text { position: absolute; left: 130px; top: 150px; width: 1100px; }
+  .chip { display: inline-flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 600; letter-spacing: .14em;
+    color: rgba(255, 255, 255, .72); text-transform: uppercase; }
+  .chip b { background: #3fd17a; color: #04140b; padding: 6px 16px; border-radius: 8px; letter-spacing: .04em; font-weight: 800; }
+  h1 { font-size: 152px; line-height: .95; font-weight: 800; letter-spacing: -.03em; margin-top: 34px; }
+  h1 span { color: #3fd17a; }
+  p.tag { font-size: 44px; line-height: 1.25; color: rgba(255, 255, 255, .86); margin-top: 34px; font-weight: 500; width: 980px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 46px; width: 1000px; }
+  .pills span { font-size: 26px; font-weight: 600; padding: 12px 24px; border-radius: 999px; background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .9); }
+  .pills span.g { background: rgba(63, 209, 122, .16); border-color: rgba(63, 209, 122, .5); color: #b9f7c0; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="grid"></div>
+  <div class="shot"><img src="../../launcher3/docs/images/home.jpg" alt=""></div>
+  <div class="shot2"><img src="../../launcher3/docs/images/shaders.jpg" alt=""></div>
+  <div class="fade"></div>
+  <div class="text">
+    <div class="chip"><b>TRG</b> TekRantGaming</div>
+    <h1>TRG <span>Launcher</span></h1>
+    <p class="tag">The drop-in launcher for recompiled and decompiled PC ports.</p>
+    <div class="pills">
+      <span class="g">Install from the player's copy</span>
+      <span>Title updates and DLC</span>
+      <span>Shader preparation</span>
+      <span>Settings</span>
+      <span>Self updates</span>
+      <span>Add to Steam</span>
+      <span>Controller first</span>
+    </div>
+  </div>
+</body>
+</html>
